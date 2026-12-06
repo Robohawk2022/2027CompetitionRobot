@@ -4,9 +4,15 @@
 
 package frc.robot;
 
+import edu.wpi.first.cameraserver.CameraServer;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Preferences;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.subsystems.limelight.LimelightSubsystem;
+import frc.robot.subsystems.swerve.SwerveSubsystem;
+import frc.robot.subsystems.swerve.TunerConstants;
 import frc.robot.util.CommandLogger;
 
 /**
@@ -31,6 +37,8 @@ public class RobotContainer {
 //endregion
 
     public final GameController driver;
+    public final SwerveSubsystem swerve;
+    public final LimelightSubsystem limelight;
 
     public RobotContainer() {
 
@@ -41,13 +49,26 @@ public class RobotContainer {
         driver = new GameController(0);
         CommandLogger.addController("Driver", driver);
 
-        // TODO create subsystems here, choosing simulated or real hardware with
-        // RobotBase.isSimulation(), and set their default commands. For example:
+        // swerve drive (default command is driving in teleop mode). the CTRE
+        // drivetrain handles sim vs real hardware itself; CAN IDs and module
+        // geometry come from TunerConstants and SwerveHardwareConfig
+        swerve = new SwerveSubsystem(TunerConstants.createDrivetrain());
+        swerve.setDefaultCommand(swerve.teleopCommand(driver));
+
+        // limelight feeds vision pose estimates into the swerve odometry
+        limelight = new LimelightSubsystem(swerve);
+
+        // TODO create game-specific subsystems here, choosing simulated or real
+        // hardware with RobotBase.isSimulation(), and set their default commands:
         //
         //   arm = new ArmSubsystem(RobotBase.isSimulation()
         //           ? new ArmHardwareSim()
         //           : new ArmHardwareRev(ARM_CAN_ID));
         //   arm.setDefaultCommand(arm.idleCommand());
+
+        if (!RobotBase.isSimulation()) {
+            CameraServer.startAutomaticCapture();
+        }
 
         configureBindings();
     }
@@ -60,7 +81,17 @@ public class RobotContainer {
     }
 
     private void configureBindings() {
-        // TODO bind driver controls, e.g.
+
+        // sticks drive; left/right bumpers are sniper/turbo (see TeleopInput)
+
+        // start turns the robot to face the driver
+        driver.start().whileTrue(swerve.driveToHeadingCommand(Rotation2d.k180deg));
+
+        // d-pad resets pose: up zeroes it, down snaps to the vision estimate
+        driver.povUp().onTrue(swerve.zeroPoseCommand());
+        driver.povDown().onTrue(limelight.resetPoseFromVisionCommand());
+
+        // TODO bind game-specific controls, e.g.
         //   driver.a().whileTrue(arm.presetCommand(ArmPreset.HIGH));
     }
 }

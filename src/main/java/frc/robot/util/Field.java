@@ -182,6 +182,26 @@ public class Field {
     // Keep them alliance-aware with Util.isRedAlliance() and cache anything
     // derived from tag poses, since the tag lookup is slow the first time.
 
+    /**
+     * Sanity check used by the Limelight pose pipeline: would a field element
+     * block the robot's view of the given tag if the robot were really at the
+     * estimated pose? If so, the estimate is bogus and gets rejected.
+     *
+     * <p>In 2026 the tags were mounted on the four faces of the hub, so an
+     * estimate built from a north-facing tag that put the robot on the south
+     * side of the field was impossible. That check lived here as
+     * {@code getHubSide(id)} plus {@code isNorthSide/isSouthSide/isNeutralZone/
+     * isAllianceZone(pose)}. Rebuild the equivalent for the 2027 field once the
+     * tag layout is known.</p>
+     *
+     * @param tagId the AprilTag the estimate was built from
+     * @param estimatedPose the robot pose the Limelight reported
+     * @return true if the tag could not be seen from that pose (reject the estimate)
+     */
+    public static boolean isTagObscuredFromPose(int tagId, Pose2d estimatedPose) {
+        return false;
+    }
+
 //endregion
 
 }

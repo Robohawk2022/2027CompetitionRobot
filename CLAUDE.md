@@ -87,17 +87,29 @@ This is an **FRC robot codebase** - software for controlling a competition robot
 │   ├── RobotContainer.java   # Wiring: creates subsystems, binds commands, holds CAN/PWM IDs
 │   ├── Config.java           # Software-tunable parameters (PID gains, speeds) via Preferences
 │   ├── GameController.java   # Controller abstraction (Xbox/8BitDo/Logitech)
-│   ├── subsystems/<name>/    # One package per mechanism: XxxSubsystem, XxxHardware, XxxHardwareSim, XxxHardwareRev/CTRE
-│   ├── commands/<name>/      # Standalone command classes too big for a factory method
+│   ├── subsystems/
+│   │   ├── swerve/           # CTRE Phoenix 6 swerve (carried over from 2026, same drivetrain)
+│   │   ├── limelight/        # Limelight AprilTag pose estimation (carried over from 2026)
+│   │   └── <name>/           # One package per mechanism: XxxSubsystem, XxxHardware, XxxHardwareSim, XxxHardwareRev/CTRE
+│   ├── commands/
+│   │   └── swerve/           # Teleop, orbit, to-heading, to-pose swerve commands
 │   ├── util/                 # Util, Trapezoid, CommandLogger, TeleopInput, PowerLog, Field, DigitBoard*
-│   └── testbots/             # Standalone TimedRobot programs for testing one subsystem
+│   └── testbots/             # SwerveTestbot, VisionSimTestbot, SysIdTestbot + one per new mechanism
 ├── src/test/java/            # JUnit 5 tests (UtilTest, TrapezoidTest)
 ├── .claude/                  # Claude Code hooks (build check, FRC pattern check after edits)
 ├── .mcp.json, .mcp-server/   # MCP servers: live NetworkTables access + FRC docs lookup
 └── vendordeps/               # Vendor library JSON (managed by the WPILib VS Code extension)
 ```
 
-The `subsystems/`, `commands/`, and `testbots/` packages are empty at the start of the season. Create them as mechanisms are built.
+### Swerve and Limelight (inherited)
+
+The drivetrain and camera are the same hardware as 2026, so that code came over as-is.
+
+- `SwerveSubsystem` wraps `CommandSwerveDrivetrain`, the CTRE-generated drivetrain built from `TunerConstants` (module CAN IDs, encoder offsets, gains) and `SwerveHardwareConfig` (geometry, mass, current limits). The CTRE drivetrain simulates itself, so there is no `SwerveHardwareSim`. **If the modules are re-mounted or the chassis changes, regenerate `TunerConstants` with CTRE Tuner X rather than editing numbers by hand.**
+- Teleop driving is `SwerveTeleopCommand` with `TeleopInput` for deadband/exponent and bumper-driven sniper/turbo modes. `SwerveToPoseCommand` and `SwerveToHeadingCommand` are trapezoid-profiled and tuned through `Config.SwerveAuto`.
+- `LimelightSubsystem` runs two `PosePipeline`s (MegaTag1 and MegaTag2), filters estimates, and feeds `swerve.submitVisionEstimate()`. `LimelightSim` fakes the camera from the robot's sim pose. `LimelightHelpers` is the vendor's file; do not edit it.
+- `PosePipeline` rejects estimates when `Field.isTagObscuredFromPose()` says the tag could not be seen from the estimated pose. That hook returns false until someone writes the 2027 field rule (the 2026 hub-side version is described in its Javadoc).
+- Testbots: `SwerveTestbot` (drive + to-pose/to-heading sequences), `VisionSimTestbot` (teleport around and watch tag acceptance), `SysIdTestbot` (drive motor characterization, real hardware only).
 
 ---
 
@@ -1179,6 +1191,7 @@ The `claude-docs/` folder contains session logs with implementation details. Key
 
 ### Setup
 - [Scaffold 2027 project](claude-docs/2026-12-06-scaffold-2027-project.md) - What was carried over from 2026 and what still needs doing at kickoff
+- [Bring over swerve and limelight](claude-docs/2026-12-06-bring-over-swerve-and-limelight.md) - Drivetrain and vision code from 2026, and the one game-specific check that was stubbed out
 
 ### Guides for New Developers
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
