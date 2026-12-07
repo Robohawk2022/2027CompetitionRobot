@@ -1,0 +1,12 @@
+# Code owners review every pull request into main.
+# GitHub requests a review from these people automatically; one of them must approve
+# (the "Protect main" ruleset). Nobody can approve their own pull request.
+#
+#   @oateskw       Kevin Oates
+#   @ed-peters     Ed Peters
+#   @coderanchers  Michelle Randolph
+#
+# To add a reviewer: they need write access to this repo, then add their GitHub
+# username to the line below in a pull request.
+
+*  @oateskw @ed-peters @coderanchers
