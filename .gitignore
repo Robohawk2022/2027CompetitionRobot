@@ -204,3 +204,6 @@ compile_commands.json
 
 # Written by gradle/deploy-gate.gradle on every deploy
 src/main/deploy/deploy-info.properties
+
+# 2027 game manual PDF (download from FIRST; manual.txt is committed instead)
+game/*.pdf

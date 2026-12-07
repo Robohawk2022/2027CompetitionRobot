@@ -79,6 +79,11 @@ Apply these by default; say so if a request goes against one.
 |---|---|
 | `frc-patterns` | Code templates and conventions: subsystem/hardware/sim, commands, triggers, autos, dashboard, testbots, utilities, debugging. **Load before writing robot code.** |
 | `/new-subsystem <name> <type>` | Scaffold a full mechanism (elevator, arm, flywheel, roller, climber, turret) sim-first. |
+| `/game-analysis [focus]` | Kickoff: scoring math, constraints, archetype, software plan from the manual → `game/analysis.md`. |
+| `/rule-check <question>` | "Is this legal?": quoted rule text with rule numbers, logged to `game/rulings.md`. |
+| `/field-setup [layout.json]` | 2027 AprilTag layout, alliance-aware locations and vision rejection in `Field.java`, with tests. |
+
+Game manual and kickoff-day steps: `game/README.md` (`bash game/update-manual.sh` after each Team Update).
 
 ---
 
@@ -131,6 +136,7 @@ Upgrade steps once WPILib 2027 ships (expected first week of January):
 ```
 ├── claude-docs/              # Session logs + guides (read first, log every session)
 ├── .claude/                  # Hooks (build + FRC pattern check after edits), skills, status line
+├── game/                     # 2027 manual (text + rule index), analysis, rulings; kickoff runbook
 ├── .mcp.json, .mcp-server/   # MCP servers: frc-networktables (live sim/robot NT), frc-docs
 ├── src/main/deploy/          # Files deployed to the robot (PathPlanner paths/autos)
 ├── src/main/java/frc/robot/
@@ -235,6 +241,7 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub, Gradle import JDK 17, MCP Python venv
 - [postAttach exit 127 fix](claude-docs/2026-12-07-fix-wpilib-extension-postattach.md) - WPILib extension script uses `code-server`, not the image's `code` stub
 - [Deploy gate](claude-docs/2026-12-07-deploy-gate.md) - Records the deployed commit and flags deploys not on `origin/main`
+- [Kickoff skills](claude-docs/2026-12-07-kickoff-skills.md) - `/game-analysis`, `/rule-check`, `/field-setup`, `game/` folder and manual-to-text script
 - [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes
 
 ### Guides
