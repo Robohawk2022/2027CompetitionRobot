@@ -13,6 +13,6 @@ fi
 echo "JDK $actual OK"
 
 chmod +x ./gradlew
+# build also runs the unit tests
 ./gradlew build --console=plain
-./gradlew test --console=plain
 echo "verify: build and tests passed"
