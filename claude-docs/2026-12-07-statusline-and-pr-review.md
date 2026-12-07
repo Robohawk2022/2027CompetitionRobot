@@ -13,7 +13,7 @@ project settings so it shows up inside the devcontainer.
 
 ### Files Created
 - `.claude/statusline.sh` - status line script. Reads model and directory from the JSON Claude Code
-  pipes in, the subscription type (only that field) from `~/.claude/.credentials.json`, the GitHub
+  pipes in, the Claude account email from `~/.claude.json` plus the plan type from `~/.claude/.credentials.json` (only those two fields), the GitHub
   login from `gh api user` (cached 10 min) with the git author name as fallback, and the branch.
 
 ### Files Modified
