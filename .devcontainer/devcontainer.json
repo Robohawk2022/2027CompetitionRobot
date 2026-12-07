@@ -12,27 +12,48 @@
     },
     "customizations": {
         "vscode": {
+            // The WPILib extension (Manage Vendor Libraries, project import at season upgrade)
+            // is NOT listed here: the marketplace copy is stuck at 2023.0.0. postAttachCommand
+            // installs the right version from GitHub (.devcontainer/install-wpilib-extension.sh).
+            // Deploying to the robot is done from the host, not the container.
             "extensions": [
-                "vscjava.vscode-java-pack",
-                // WPILib commands (Manage Vendor Libraries, project import at season upgrade).
-                // Deploying to the robot is done from the host, not the container.
-                "wpilibsuite.vscode-wpilib"
-            ]
+                "vscjava.vscode-java-pack"
+            ],
+            "settings": {
+                // The Java extension otherwise imports the Gradle project with its own bundled
+                // JDK (25), which Gradle 8.11 can't run on ("Can't use Java 25 and Gradle 8.11").
+                "java.import.gradle.java.home": "/usr/lib/jvm/msopenjdk-current"
+            }
         }
     },
     // Gradle downloads and dependency caches live in a named volume, so rebuilds
     // don't re-download GradleRIO and WPILib artifacts every time the container is recreated.
     //
-    // NO CREDENTIALS: do not mount ~/.claude, ~/.claude.json, ~/.config/gh, ~/.ssh, or pass
-    // API keys or tokens into this container. Everyone logs in to Claude Code and GitHub
-    // with their own account from inside their own container.
+    // NO HOST CREDENTIALS: do not bind-mount the host's ~/.claude, ~/.claude.json, ~/.config/gh,
+    // ~/.ssh, or pass API keys or tokens into this container. Everyone logs in to Claude Code and
+    // GitHub with their own account from inside their own container.
+    //
+    // Those in-container logins are kept in per-container Docker volumes (named with
+    // ${devcontainerId}, so no two clones share one), so a rebuild doesn't force a new login.
+    // The volumes start empty and are only ever written from inside the container. To log out
+    // for good, delete them in Docker Desktop (Volumes, names starting claude-config- / gh-config-).
     "mounts": [
-        "source=frc3373-gradle-cache,target=/home/vscode/.gradle,type=volume"
+        "source=frc3373-gradle-cache,target=/home/vscode/.gradle,type=volume",
+        "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume",
+        "source=gh-config-${devcontainerId},target=/home/vscode/.config/gh,type=volume"
     ],
+    // CLAUDE_CONFIG_DIR makes Claude Code keep .claude.json inside ~/.claude (the volume)
+    // instead of beside it in ~, where a rebuild would lose it.
+    "containerEnv": {
+        "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+    },
     "remoteEnv": {
         "PATH": "/home/vscode/.local/bin:${containerEnv:PATH}"
     },
-    // Docker creates the named volume owned by root, so Gradle can't write to it until
-    // it is handed to the vscode user. Safe to repeat on every rebuild.
-    "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle && bash .devcontainer/install-claude.sh && bash .devcontainer/verify.sh"
+    // Docker creates named volumes owned by root, so nothing can write to them until
+    // they are handed to the vscode user. Safe to repeat on every rebuild.
+    // install-python.sh builds .mcp-server/venv for the MCP servers in .mcp.json.
+    "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle /home/vscode/.claude /home/vscode/.config/gh && bash .devcontainer/install-claude.sh && bash .devcontainer/install-python.sh && bash .devcontainer/verify.sh",
+    // Needs the `code` CLI, which exists only after VS Code attaches. Cheap no-op once installed.
+    "postAttachCommand": "bash .devcontainer/install-wpilib-extension.sh"
 }

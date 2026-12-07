@@ -1202,6 +1202,7 @@ The `claude-docs/` folder contains session logs with implementation details. Key
 
 ### Tooling
 - [Status line and PR review](claude-docs/2026-12-07-statusline-and-pr-review.md) - Claude Code status line (subscription, model, GitHub account, branch), `gh` in the devcontainer, how the `main` rulesets and the `code-owners` bypass work
+- [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub (marketplace is stale), Gradle import JDK 17, MCP Python venv
 
 ### Guides for New Developers
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
