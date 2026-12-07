@@ -6,10 +6,18 @@ input=$(cat)
 model=$(jq -r '.model.display_name // "unknown model"' <<<"$input")
 dir=$(jq -r '.workspace.current_dir // .cwd // "."' <<<"$input")
 
-# Claude account email (from the logged-in user's own ~/.claude.json, so nothing personal is in the
+# Claude account email (from the logged-in user's own .claude.json, so nothing personal is in the
 # repo) plus the plan type. Only these two fields are read; never print anything else from either file.
-email=$(jq -r '.oauthAccount.emailAddress // empty' "$HOME/.claude.json" 2>/dev/null)
-plan=$(grep -o '"subscriptionType":"[^"]*"' "$HOME/.claude/.credentials.json" 2>/dev/null | cut -d'"' -f4)
+# The devcontainer sets CLAUDE_CONFIG_DIR, which puts .claude.json inside it instead of in $HOME.
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    claude_json="$CLAUDE_CONFIG_DIR/.claude.json"
+    claude_creds="$CLAUDE_CONFIG_DIR/.credentials.json"
+else
+    claude_json="$HOME/.claude.json"
+    claude_creds="$HOME/.claude/.credentials.json"
+fi
+email=$(jq -r '.oauthAccount.emailAddress // empty' "$claude_json" 2>/dev/null)
+plan=$(grep -o '"subscriptionType":"[^"]*"' "$claude_creds" 2>/dev/null | cut -d'"' -f4)
 if [ -n "$email" ]; then
     sub="${email}${plan:+ ($plan)}"
 else

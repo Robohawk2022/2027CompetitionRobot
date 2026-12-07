@@ -26,6 +26,14 @@ failed to start. These were three separate problems; all are now fixed in the de
    postCreateCommand: it installs `python3 python3-venv` and runs `setup.sh`. The image's Yarn apt repo
    has an expired GPG key that breaks `apt-get update`, so the script deletes `yarn.list` first.
 
+4. **Claude Code and GitHub logins lost on every rebuild.** Both live in the container's home
+   directory, which a rebuild recreates. Added per-container named volumes
+   (`claude-config-${devcontainerId}` → `~/.claude`, `gh-config-${devcontainerId}` → `~/.config/gh`)
+   and `CLAUDE_CONFIG_DIR=/home/vscode/.claude` so `.claude.json` lives inside the volume too. This
+   keeps the "no host credentials" rule: the volumes start empty and are only written by logging in
+   inside the container. `.claude/statusline.sh` now reads `.claude.json` from `CLAUDE_CONFIG_DIR`
+   when it's set.
+
 ## Changes Made
 
 ### Files Created
@@ -35,14 +43,18 @@ failed to start. These were three separate problems; all are now fixed in the de
 
 ### Files Modified
 - `.devcontainer/devcontainer.json` - dropped marketplace WPILib extension, added
-  `java.import.gradle.java.home`, added `install-python.sh` to postCreate, added postAttachCommand
+  `java.import.gradle.java.home`, added `install-python.sh` to postCreate, added postAttachCommand,
+  added login volumes + `CLAUDE_CONFIG_DIR`, chown of the new volumes, reworded the credentials comment
+- `.claude/statusline.sh` - finds `.claude.json` / `.credentials.json` via `CLAUDE_CONFIG_DIR`
 
 ## Testing Done
 
 - [x] Ran both scripts in the live container: WPILib 2026.2.1 installed, `.mcp-server/venv` built,
       `import mcp, ntcore` works
 - [x] Fixed the live container's Machine settings to JDK 17 by hand
-- [ ] Full container rebuild not done in this session
+- [x] Status line tested with and without `CLAUDE_CONFIG_DIR`
+- [ ] Full container rebuild not done in this session. After the first rebuild with the volumes, log
+      in to Claude and `gh` once more; later rebuilds should keep both logins
 
 ## Notes for Next Session
 
