@@ -1,0 +1,33 @@
+{
+    "name": "FRC 3373 Robot Code",
+    // JDK 17 matches build.gradle (sourceCompatibility) and .github/workflows/build.yml.
+    // Gradle itself comes from the project's wrapper, so it is not installed here.
+    "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+    "remoteUser": "vscode",
+    "runArgs": ["--name", "frc-3373-robot"],
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "vscjava.vscode-java-pack",
+                // WPILib commands (Manage Vendor Libraries, project import at season upgrade).
+                // Deploying to the robot is done from the host, not the container.
+                "wpilibsuite.vscode-wpilib"
+            ]
+        }
+    },
+    // Gradle downloads and dependency caches live in a named volume, so rebuilds
+    // don't re-download GradleRIO and WPILib artifacts every time the container is recreated.
+    //
+    // NO CREDENTIALS: do not mount ~/.claude, ~/.claude.json, ~/.config/gh, ~/.ssh, or pass
+    // API keys or tokens into this container. Everyone logs in to Claude Code and GitHub
+    // with their own account from inside their own container.
+    "mounts": [
+        "source=frc3373-gradle-cache,target=/home/vscode/.gradle,type=volume"
+    ],
+    "remoteEnv": {
+        "PATH": "/home/vscode/.local/bin:${containerEnv:PATH}"
+    },
+    // Docker creates the named volume owned by root, so Gradle can't write to it until
+    // it is handed to the vscode user. Safe to repeat on every rebuild.
+    "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle && bash .devcontainer/install-claude.sh && bash .devcontainer/verify.sh"
+}
