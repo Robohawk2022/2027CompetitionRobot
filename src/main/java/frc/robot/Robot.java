@@ -12,6 +12,7 @@ import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.util.CommandLogger;
+import frc.robot.util.DeployInfo;
 import frc.robot.util.PowerLog;
 
 public class Robot extends TimedRobot {
@@ -34,6 +35,10 @@ public class Robot extends TimedRobot {
         SignalLogger.start();
 
         CommandLogger.enable();
+
+        // which commit is running, and a Driver Station warning after a pit deploy
+        // of code not yet reviewed on GitHub (see gradle/deploy-gate.gradle)
+        DeployInfo.report();
 
         // battery voltage, brownout events and CAN bus health, every loop, in the same
         // wpilog as everything else so they line up against motor currents

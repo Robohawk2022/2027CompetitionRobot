@@ -54,7 +54,7 @@ everyone.
   "Squash and merge", behind the "bypass rules" checkbox.
 - [ ] Confirm Kevin can actually merge PR 1 from the merge box (he reported no merge button; cause
   not yet identified)
-- [ ] Write `gradle/deploy-gate.gradle` before merging PR #3
+- [x] Write `gradle/deploy-gate.gradle` for PR #3 (done, see 2026-12-07-deploy-gate.md)
 
 ## Notes for Next Session
 
