@@ -1,0 +1,78 @@
+// Records which commit is being deployed, and flags deploys of code that has not been merged.
+//
+// Applied from build.gradle. Before the static files go to the roboRIO it writes
+// src/main/deploy/deploy-info.properties (gitignored), which frc.robot.util.DeployInfo reads on
+// boot to show the commit on the dashboard and to warn on the Driver Station.
+//
+// It NEVER blocks a deploy. A deploy is flagged as a "pit deploy" (mode=pit) when:
+//   - the working tree has uncommitted changes, or
+//   - HEAD is not on origin/main (it has not been reviewed and merged), or
+//   - origin/main is not known to this clone.
+// Optional notes to include in the flag, for example at a competition with no internet:
+//   ./gradlew deploy -PpitReviewer="Ed" -PpitNote="fixed intake jam between matches"
+
+// runs git in the project directory; returns trimmed stdout, or null if git fails
+def runGit = { String... args ->
+    try {
+        def out = new StringBuilder()
+        def err = new StringBuilder()
+        def proc = (['git'] + args.toList()).execute(null, projectDir)
+        proc.consumeProcessOutput(out, err)
+        proc.waitFor()
+        return proc.exitValue() == 0 ? out.toString().trim() : null
+    } catch (Exception e) {
+        return null
+    }
+}
+
+tasks.register('writeDeployInfo') {
+    group = 'deploy'
+    description = 'Writes src/main/deploy/deploy-info.properties (commit, branch, who, when, pit flag)'
+
+    def outFile = file('src/main/deploy/deploy-info.properties')
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def commit = runGit('rev-parse', 'HEAD') ?: 'unknown'
+        def shortCommit = commit.length() > 8 ? commit.substring(0, 8) : commit
+        def branch = runGit('rev-parse', '--abbrev-ref', 'HEAD') ?: 'unknown'
+        def user = runGit('config', 'user.name') ?: System.getProperty('user.name') ?: 'unknown'
+
+        // untracked files count as local changes; the generated file itself is gitignored
+        def status = runGit('status', '--porcelain')
+        def dirty = status == null || !status.isEmpty()
+
+        def hasMain = runGit('rev-parse', '--verify', '--quiet', 'origin/main') != null
+        def onMain = hasMain && runGit('merge-base', '--is-ancestor', 'HEAD', 'origin/main') != null
+
+        def reasons = []
+        if (status == null) reasons << 'git status unavailable'
+        else if (dirty) reasons << 'uncommitted changes'
+        if (!hasMain) reasons << 'origin/main not found'
+        else if (!onMain) reasons << 'commit not on origin/main'
+        if (project.hasProperty('pitNote')) reasons << project.property('pitNote')
+
+        def pit = dirty || !onMain
+
+        def props = new Properties()
+        props.setProperty('commit', commit)
+        props.setProperty('branch', branch)
+        props.setProperty('deployedBy', user)
+        props.setProperty('deployedAt', java.time.OffsetDateTime.now().withNano(0).toString())
+        props.setProperty('mode', pit ? 'pit' : 'normal')
+        props.setProperty('pitTag', shortCommit + (dirty ? '+local-changes' : ''))
+        props.setProperty('pitReason', reasons.join('; '))
+        props.setProperty('pitReviewer', project.hasProperty('pitReviewer') ? project.property('pitReviewer') : '')
+
+        outFile.withWriter { props.store(it, 'written by gradle/deploy-gate.gradle on every deploy') }
+
+        logger.lifecycle("Deploy info: ${shortCommit} on ${branch}" + (pit ? " (PIT DEPLOY: ${reasons.join('; ')})" : ' (on origin/main, clean)'))
+    }
+}
+
+// the info file must exist before the static files are copied to the roboRIO
+tasks.configureEach { task ->
+    if (task.name.startsWith('deploy') && task.name.contains('frcStaticFileDeploy')) {
+        task.dependsOn('writeDeployInfo')
+    }
+}

@@ -201,3 +201,6 @@ compile_commands.json
 
 # Screenshots the user drops in for Claude to look at (see CLAUDE.md)
 /screenshots/
+
+# Written by gradle/deploy-gate.gradle on every deploy
+src/main/deploy/deploy-info.properties

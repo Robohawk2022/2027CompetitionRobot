@@ -43,6 +43,9 @@ deploy {
 
 def deployArtifact = deploy.targets.roborio.artifacts.frcJava
 
+// records the deployed commit on the robot and flags deploys of unmerged code (never blocks)
+apply from: 'gradle/deploy-gate.gradle'
+
 // Set to true to use debug for all targets including JNI, which will drastically impact
 // performance.
 wpi.java.debugJni = false
