@@ -83,6 +83,15 @@ Apply these by default; say so if a request goes against one.
 | `/rule-check <question>` | "Is this legal?": quoted rule text with rule numbers, logged to `game/rulings.md`. |
 | `/field-setup [layout.json]` | 2027 AprilTag layout, alliance-aware locations and vision rejection in `Field.java`, with tests. |
 
+| `/tune <mechanism>` | Safe, guided gain tuning (feedforward first, no I term), save to `Config.java`. |
+| `/auto <goal>` | Design/build an auto: requirements from the rules, timeouts, alliance-aware, fallback, sim-tested. |
+| `/sim-test <what>` | Run headless sim and verify through the NetworkTables MCP; pass/fail with evidence. |
+| `/pit-check` | Competition readiness gate: build, deploy record, safety scan, config drift, GO/NO-GO. |
+| `/match-debug <log>` | Diagnose brownouts, stalls, comms loss from a `.wpilog` (`tools/wpilog.py`). |
+
+Agents (`.claude/agents/`, use via the Agent tool): `frc-reviewer` (read-only code review against our
+rules and robot-safety practice; run before every PR) and `sim-verifier` (independent sim proof of a change).
+
 Game manual and kickoff-day steps: `game/README.md` (`bash game/update-manual.sh` after each Team Update).
 
 ---
@@ -136,6 +145,7 @@ Upgrade steps once WPILib 2027 ships (expected first week of January):
 ```
 ├── claude-docs/              # Session logs + guides (read first, log every session)
 ├── .claude/                  # Hooks (build + FRC pattern check after edits), skills, status line
+├── tools/                    # wpilog.py: read .wpilog files (used by /match-debug)
 ├── game/                     # 2027 manual (text + rule index), analysis, rulings; kickoff runbook
 ├── .mcp.json, .mcp-server/   # MCP servers: frc-networktables (live sim/robot NT), frc-docs
 ├── src/main/deploy/          # Files deployed to the robot (PathPlanner paths/autos)
@@ -241,6 +251,7 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub, Gradle import JDK 17, MCP Python venv
 - [postAttach exit 127 fix](claude-docs/2026-12-07-fix-wpilib-extension-postattach.md) - WPILib extension script uses `code-server`, not the image's `code` stub
 - [Deploy gate](claude-docs/2026-12-07-deploy-gate.md) - Records the deployed commit and flags deploys not on `origin/main`
+- [Workflow skills and agents](claude-docs/2026-12-07-workflow-skills-and-agents.md) - `/tune`, `/auto`, `/sim-test`, `/pit-check`, `/match-debug`, `frc-reviewer`, `sim-verifier`, `tools/wpilog.py`
 - [Kickoff skills](claude-docs/2026-12-07-kickoff-skills.md) - `/game-analysis`, `/rule-check`, `/field-setup`, `game/` folder and manual-to-text script
 - [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes
 
