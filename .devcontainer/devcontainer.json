@@ -1,0 +1,21 @@
+{
+    "name": "FRC 3373 Robot Code",
+    // JDK 17 matches build.gradle (sourceCompatibility) and .github/workflows/build.yml.
+    // Gradle itself comes from the project's wrapper, so it is not installed here.
+    "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+    "remoteUser": "vscode",
+    "runArgs": ["--name", "frc-3373-robot"],
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "vscjava.vscode-java-pack"
+            ]
+        }
+    },
+    // Gradle downloads and dependency caches live in a named volume, so rebuilds
+    // don't re-download GradleRIO and WPILib artifacts every time the container is recreated.
+    "mounts": [
+        "source=frc3373-gradle-cache,target=/home/vscode/.gradle,type=volume"
+    ],
+    "postCreateCommand": "bash .devcontainer/verify.sh"
+}
