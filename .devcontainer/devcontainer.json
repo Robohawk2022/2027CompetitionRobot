@@ -5,6 +5,11 @@
     "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
     "remoteUser": "vscode",
     "runArgs": ["--name", "frc-3373-robot"],
+    // gh is needed for PRs from the terminal and for the GitHub account in the Claude
+    // status line (.claude/statusline.sh). Each person runs `gh auth login` once.
+    "features": {
+        "ghcr.io/devcontainers/features/github-cli:1": {}
+    },
     "customizations": {
         "vscode": {
             "extensions": [
