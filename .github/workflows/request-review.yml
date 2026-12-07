@@ -1,0 +1,36 @@
+# Notifies the mentors when someone else opens a pull request.
+#
+# Kevin, Ed and Michelle merge their own PRs, so nobody is asked to review (and no emails go
+# out) when one of them opens a PR. A PR from anyone else requests a review from all three.
+# Replaces .github/CODEOWNERS, which requested a review on every PR, including theirs.
+name: Request review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request review from the mentors unless a mentor opened the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // to add or remove a mentor, edit this list in a pull request
+            const mentors = ['oateskw', 'ed-peters', 'coderanchers'];
+            const author = context.payload.pull_request.user.login;
+            if (mentors.map(m => m.toLowerCase()).includes(author.toLowerCase())) {
+              core.info(`${author} is a mentor; no review requested`);
+              return;
+            }
+            await github.rest.pulls.requestReviewers({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              reviewers: mentors,
+            });
