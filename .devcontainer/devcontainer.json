@@ -54,6 +54,7 @@
     // they are handed to the vscode user. Safe to repeat on every rebuild.
     // install-python.sh builds .mcp-server/venv for the MCP servers in .mcp.json.
     "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle /home/vscode/.claude /home/vscode/.config/gh && bash .devcontainer/install-claude.sh && bash .devcontainer/install-python.sh && bash .devcontainer/verify.sh",
-    // Needs the `code` CLI, which exists only after VS Code attaches. Cheap no-op once installed.
+    // Needs the VS Code server, which exists only after VS Code attaches. Cheap no-op once
+    // installed, and never fails the attach (see the script for why it avoids `code`).
     "postAttachCommand": "bash .devcontainer/install-wpilib-extension.sh"
 }
