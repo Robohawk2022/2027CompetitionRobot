@@ -198,3 +198,6 @@ compile_commands.json
 # Robot log artifacts (DataLogManager / Phoenix SignalLogger) when running in simulation
 *.wpilog
 *.hoot
+
+# Screenshots the user drops in for Claude to look at (see CLAUDE.md)
+/screenshots/
