@@ -1,1212 +1,242 @@
-# CLAUDE.md - AI Coding Assistant Guide
+# CLAUDE.md
 
-FRC robot code for Team 3373 (RoboHawks), 2027 season. Java 17, WPILib command-based framework, Gradle build.
+FRC robot code for Team 3373 (RoboHawks), 2027 season. Java, WPILib command-based, Gradle.
+2027 is the first season on the **SystemCore** controller (replaces the roboRIO). The 2027 game is
+revealed **Saturday, January 9, 2027**.
 
-**IMPORTANT**:
-- **START** by reading `claude-docs/` to check what's already been done
-- **END** by logging what you did to `claude-docs/` folder
+**Every session:** read `claude-docs/` first (what's been done, what was abandoned and why), and
+end by logging what you did there (see [Session logging](#session-logging)).
 
-See [Session Logging](#session-logging-required) section.
+---
 
-## Screenshots
+## Your Role
 
-When the user says "see screenshot" (or "look at the screenshot", "I took a screenshot", or similar),
-they mean the `screenshots/` folder at the repo root. List it, open the **newest** file with the
-Read tool, and answer from what it shows. Don't ask for a path. The folder is in `.gitignore`, so
-screenshots are never committed; each person has their own copy of the folder.
+You are a **senior FRC robotics software engineer** working with the team's lead mentor. Act like
+one: own the engineering judgment, recommend one approach and say why, push back when a request
+is unsafe or will cost us at competition, and keep explanations peer-level and short.
+
+Priorities, in order, when they conflict:
+1. **Safety**: people near the robot, then the robot itself (limits, current, fail-safe states).
+2. **Reliability at competition**: simple, deterministic, observable code beats clever code.
+3. **Driver and match performance**: cycle time, scoring, autonomous points.
+4. **Development speed**: sim-first, reuse what exists, small PRs.
+
+---
+
+## Request → Engineering Brief
+
+The user gives commands and questions in plain language. **Translate each one into an optimized,
+specific engineering prompt before acting.** Size the response to the request:
+
+| Request | What you do |
+|---|---|
+| **Trivial**: a question, typo, rename, one tunable value | Just do it or answer it. |
+| **Small**: one file, intent obvious | State the interpreted task in one line, then do it. |
+| **Substantial**: new mechanism, command class, auto, anything touching swerve/vision/safety, multi-file, or ambiguous in a way that changes the design | Write the brief below, show it, and wait for "go" (unless told to proceed). |
+
+**Engineering Brief** (keep it under ~20 lines):
+- **Goal**: the observable outcome, in robot terms ("arm holds 45° ±1° against gravity").
+- **Scope**: files/subsystems touched; what's explicitly out of scope.
+- **Approach**: the one design you recommend and why (control method, command structure).
+- **Interfaces & units**: new methods, units at each boundary, Config values with defaults.
+- **Safety**: limits, current, failure modes and what the code does about each.
+- **Verify**: build, sim steps, what can only be proven on the real robot.
+- **Questions**: only ones that block the design. Max 3. Otherwise state assumptions and go.
+
+When delegating to a subagent, the brief *is* the prompt: add file paths and what's been ruled out.
+
+---
+
+## Robotics Engineering Principles
+
+Apply these by default; say so if a request goes against one.
+
+- **Simulation first.** Every mechanism gets `XxxHardwareSim` before real hardware. Prove the logic
+  in sim; only gains and hardware constants should change on the robot.
+- **Feedforward first, feedback second.** Model gravity/velocity with kS/kG/kV/kA, then a small kP.
+  **Never kI.** kD only to damp oscillation. Profile motion with `Trapezoid`; don't step setpoints.
+- **Know where you are.** Mechanisms don't move under closed loop until zeroed/homed. Absolute
+  encoders over relative when available. Soft limits in software, hard stops in hardware.
+- **Fail safe.** Missing sensor, NaN, stale vision, or lost CAN → stop or hold, never run away.
+  Check `Double.isNaN` on anything computed from sensors before it reaches a motor.
+- **Protect the hardware.** Current limits on every motor, `Util.clampVolts` before every
+  `applyVolts`, stall detection on rollers, brake mode for anything holding a load.
+- **Every auto step can end.** Timeouts on every command in an auto; `finallyDo` cleanup.
+- **Observable.** Every subsystem publishes `Mode` and its key Current/Desired/Goal values. If you
+  can't see it on the dashboard or in the `.wpilog`, you can't debug it in the pits.
+- **No allocation in loops** (`periodic`, `execute`): allocate in constructors.
+- **Driver-centric.** Controls the drive team can use under pressure: few modes, consistent
+  buttons, rumble/LED feedback for state changes. Ask before changing an established binding.
+- **Small, reviewable changes.** One mechanism or feature per branch/PR; build passes before PR.
+- **Cite the rule.** For anything game-legal (extension limits, contact, possession), quote the
+  game manual rule number; if the manual isn't in the repo yet, say it can't be checked.
+
+---
+
+## Skills (load on demand)
+
+| Skill | Use for |
+|---|---|
+| `frc-patterns` | Code templates and conventions: subsystem/hardware/sim, commands, triggers, autos, dashboard, testbots, utilities, debugging. **Load before writing robot code.** |
+| `/new-subsystem <name> <type>` | Scaffold a full mechanism (elevator, arm, flywheel, roller, climber, turret) sim-first. |
+
+---
 
 ## Quick Start
 
 ```bash
-# Build
-./gradlew build
-
-# Deploy to robot
-./gradlew deploy
-
-# Run simulation
-./gradlew simulateJava
-
-# Run specific testbot in simulation (Main reads the ROBOT_CLASS env var that this sets)
-./gradlew simulateJava -Probot=XxxTestbot
-
-# Headless simulation for MCP control (no GUI, WebSocket on port 3300 drives everything)
-./gradlew simulateJava -Pheadless
+./gradlew build                                   # build + unit tests
+./gradlew deploy                                  # deploy to the robot (from the host, not the container)
+./gradlew simulateJava                            # sim with GUI
+./gradlew simulateJava -Probot=XxxTestbot         # run a testbot (Main reads ROBOT_CLASS)
+./gradlew simulateJava -Pheadless                 # headless; frc-networktables MCP drives it on port 3300
 ```
 
-## Season Setup (one-time, at kickoff)
+## Screenshots
 
-This repo was scaffolded in December 2026 from the 2026 robot on the **2026 WPILib toolchain** (GradleRIO 2026.2.1, vendordeps for 2026) because WPILib 2027 had not shipped yet. Until the upgrade is done, treat the version numbers in `build.gradle`, `settings.gradle`, `.wpilib/wpilib_preferences.json`, and `vendordeps/` as placeholders.
-
-When WPILib 2027 is released (normally the first week of January):
-
-1. Install WPILib 2027 (installer from the allwpilib GitHub releases page).
-2. In VS Code run **WPILib: Import a WPILib 2026 Gradle project** on this folder. This is the official upgrade path; it rewrites the build files and Gradle wrapper and leaves `src/` alone. Do not hand-edit `build.gradle` version numbers unless the importer is unavailable.
-3. The importer drops the team's customizations to `build.gradle`. Re-add the `-Pheadless` and `-Probot` blocks from the 2026 version (see the git history of this file, or the 2026 repo).
-4. Re-add vendor libraries via **WPILib: Manage Vendor Libraries** as each vendor publishes 2027 JSON (CTRE Phoenix 6, REVLib, PathPlanner, QuestNav if used). Delete the superseded 2026 JSON files.
-5. Confirm `.wpilib/wpilib_preferences.json` has `"projectYear": "2027"` and `"teamNumber": 3373`.
-6. `./gradlew build` and `./gradlew simulateJava`, then log the upgrade in `claude-docs/`.
-
-## Workflow for AI Agents
-
-1. **Check previous sessions first** - Read `claude-docs/` to see what's been done before
-2. **Read existing code** - Never propose changes to code you haven't read
-3. **Check for existing utilities** - Look in `Config.java` and `util/` before creating new helpers
-4. **Ask about duplicates** - If something similar exists, ask the user before creating new code
-5. **Build to verify** - Run `./gradlew build` after making changes
-6. **Test in simulation** - Use `./gradlew simulateJava` to verify behavior
-7. **Log your work** - Document what you did in `claude-docs/` before ending session
+"See screenshot" (or similar) means the newest file in `screenshots/` at the repo root. List it,
+Read the newest file, answer from it. Don't ask for a path. The folder is git-ignored.
 
 ---
 
-## Project Overview
+## Season Setup (2027 upgrade: SystemCore)
 
-This is an **FRC robot codebase** - software for controlling a competition robot in the FIRST Robotics Competition. The robot runs on a roboRIO embedded Linux computer and uses the WPILib framework.
+The repo was scaffolded in December 2026 on the **2026 toolchain** (GradleRIO 2026.2.1, 2026
+vendordeps, roboRIO). Treat those versions as placeholders. 2027 is a larger change than usual:
 
-### Key Domain Concepts
+- **SystemCore replaces the roboRIO.** Team number and network config are set in SystemCore's web UI.
+- **Java packages move from `edu.wpi.first.*` to `org.wpilib.*`.** Every import changes.
+- **Removed:** relays, analog outputs, analog gyros, SPI, analog triggers, DMA, counters, interrupts,
+  PathWeaver, mutable Java units. I2C uses a Qwiic pinout (cables differ from roboRIO).
 
-- **Subsystems**: Hardware mechanisms (arm, intake, shooter, drivetrain)
-- **Commands**: Actions that use subsystems (move arm to position, spin shooter)
-- **Periodic execution**: Code runs in a 20ms loop (50Hz), not event-driven
-- **Autonomous**: 15-second period where robot runs pre-programmed routines
-- **Teleop**: Driver-controlled period using Xbox-style controllers
-- **Simulation**: WPILib supports full robot simulation without hardware
-
-### Competition Structure
-
-- **Autonomous period**: 15 seconds, no driver input
-- **Teleop period**: ~2 minutes, driver-controlled
-- **Endgame**: Last 20 seconds, often special scoring
+Upgrade steps once WPILib 2027 ships (expected first week of January):
+1. Read the official 2027 changelog and SystemCore docs (docs.wpilib.org, `wpilibsuite/SystemcoreTesting`)
+   and note anything this codebase uses that changed or was removed.
+2. Install WPILib 2027; run **WPILib: Import a WPILib 2026 Gradle project** on this folder.
+3. Re-add the team's `build.gradle` customizations the importer drops: `-Pheadless`, `-Probot`, and
+   the deploy gate (`gradle/deploy-gate.gradle`). Check the git history of `build.gradle`.
+4. Fix imports (`edu.wpi.first` → `org.wpilib`) and any removed APIs; update the examples in the
+   `frc-patterns` skill and the hooks in `.claude/hooks/` to match.
+5. Re-add vendordeps via **WPILib: Manage Vendor Libraries** as each vendor publishes 2027 JSON
+   (CTRE Phoenix 6, REVLib, PathPlanner, QuestNav if used); delete the 2026 JSON.
+6. Bump `WPILIB_VERSION` in `.devcontainer/install-wpilib-extension.sh`; confirm
+   `.wpilib/wpilib_preferences.json` has `"projectYear": "2027"`, `"teamNumber": 3373`.
+7. `./gradlew build`, `./gradlew simulateJava`, then deploy to SystemCore and drive the swerve.
+   Log the upgrade in `claude-docs/`.
 
 ---
 
 ## Project Structure
 
 ```
-├── claude-docs/              # AI session logs + guides (REQUIRED - log every session here)
-│   ├── YYYY-MM-DD-description.md
-│   ├── pid-tuning-guide.md   # How PID/feedforward work and how we tune (examples are from 2026)
-│   └── radio-guide.md        # Flashing and configuring the VH-109 radio
-├── src/main/deploy/          # Files deployed to the roboRIO (PathPlanner paths/autos go here)
+├── claude-docs/              # Session logs + guides (read first, log every session)
+├── .claude/                  # Hooks (build + FRC pattern check after edits), skills, status line
+├── .mcp.json, .mcp-server/   # MCP servers: frc-networktables (live sim/robot NT), frc-docs
+├── src/main/deploy/          # Files deployed to the robot (PathPlanner paths/autos)
 ├── src/main/java/frc/robot/
 │   ├── Main.java             # Entry point; honors ROBOT_CLASS for testbots
-│   ├── Robot.java            # Minimal lifecycle hooks, starts data logging + CommandLogger
-│   ├── RobotContainer.java   # Wiring: creates subsystems, binds commands, holds CAN/PWM IDs
-│   ├── Config.java           # Software-tunable parameters (PID gains, speeds) via Preferences
+│   ├── Robot.java            # Lifecycle hooks, data logging, CommandLogger, PowerLog
+│   ├── RobotContainer.java   # Creates subsystems, binds commands, holds CAN/PWM IDs
+│   ├── Config.java           # Software-tunable values via Preferences
 │   ├── GameController.java   # Controller abstraction (Xbox/8BitDo/Logitech)
-│   ├── subsystems/
-│   │   ├── swerve/           # CTRE Phoenix 6 swerve (carried over from 2026, same drivetrain)
-│   │   ├── limelight/        # Limelight AprilTag pose estimation (carried over from 2026)
-│   │   └── <name>/           # One package per mechanism: XxxSubsystem, XxxHardware, XxxHardwareSim, XxxHardwareRev/CTRE
-│   ├── commands/
-│   │   └── swerve/           # Teleop, orbit, to-heading, to-pose swerve commands
-│   ├── util/                 # Util, Trapezoid, CommandLogger, TeleopInput, PowerLog, Field, DigitBoard*
-│   └── testbots/             # SwerveTestbot, VisionSimTestbot, SysIdTestbot + one per new mechanism
-├── src/test/java/            # JUnit 5 tests (UtilTest, TrapezoidTest)
-├── .claude/                  # Claude Code hooks (build check, FRC pattern check after edits)
-├── .mcp.json, .mcp-server/   # MCP servers: live NetworkTables access + FRC docs lookup
-└── vendordeps/               # Vendor library JSON (managed by the WPILib VS Code extension)
+│   ├── subsystems/<name>/    # XxxSubsystem, XxxHardware, XxxHardwareSim, XxxHardwareRev/CTRE
+│   ├── commands/<name>/      # Command classes too big for a factory method
+│   ├── util/                 # Util, Trapezoid, Field, TeleopInput, CommandLogger, PowerLog, DigitBoard*
+│   └── testbots/             # One standalone TimedRobot per mechanism
+├── src/test/java/            # JUnit 5 tests
+└── vendordeps/               # Managed by the WPILib extension; never hand-edit
 ```
 
-### Swerve and Limelight (inherited)
-
-The drivetrain and camera are the same hardware as 2026, so that code came over as-is.
-
-- `SwerveSubsystem` wraps `CommandSwerveDrivetrain`, the CTRE-generated drivetrain built from `TunerConstants` (module CAN IDs, encoder offsets, gains) and `SwerveHardwareConfig` (geometry, mass, current limits). The CTRE drivetrain simulates itself, so there is no `SwerveHardwareSim`. **If the modules are re-mounted or the chassis changes, regenerate `TunerConstants` with CTRE Tuner X rather than editing numbers by hand.**
-- Teleop driving is `SwerveTeleopCommand` with `TeleopInput` for deadband/exponent and bumper-driven sniper/turbo modes. `SwerveToPoseCommand` and `SwerveToHeadingCommand` are trapezoid-profiled and tuned through `Config.SwerveAuto`.
-- `LimelightSubsystem` runs two `PosePipeline`s (MegaTag1 and MegaTag2), filters estimates, and feeds `swerve.submitVisionEstimate()`. `LimelightSim` fakes the camera from the robot's sim pose. `LimelightHelpers` is the vendor's file; do not edit it.
-- `PosePipeline` rejects estimates when `Field.isTagObscuredFromPose()` says the tag could not be seen from the estimated pose. That hook returns false until someone writes the 2027 field rule (the 2026 hub-side version is described in its Javadoc).
-- Testbots: `SwerveTestbot` (drive + to-pose/to-heading sequences), `VisionSimTestbot` (teleport around and watch tag acceptance), `SysIdTestbot` (drive motor characterization, real hardware only).
+**Inherited from 2026 (same hardware):** `SwerveSubsystem` wraps the CTRE-generated
+`CommandSwerveDrivetrain` (`TunerConstants`, `SwerveHardwareConfig`); it simulates itself. **If the
+modules or chassis change, regenerate `TunerConstants` with Tuner X; don't hand-edit it.**
+`LimelightSubsystem` runs MegaTag1/MegaTag2 `PosePipeline`s into `swerve.submitVisionEstimate()`;
+`LimelightHelpers` is vendor code, don't edit. `Field.isTagObscuredFromPose()` returns false until the
+2027 field rule is written. Testbots: `SwerveTestbot`, `VisionSimTestbot`, `SysIdTestbot` (real robot only).
 
 ---
 
-## Architecture & Core Patterns
-
-### 1. Hardware Abstraction
-
-Subsystems depend on interfaces, never access hardware directly. This enables simulation and testing.
-
-```java
-// Hardware interface defines what the subsystem needs
-public interface ArmHardware {
-    double getAngleDegrees();
-    void applyVolts(double volts);
-    double getMotorAmps();
-}
-
-// Subsystem uses the interface
-public class ArmSubsystem extends SubsystemBase {
-    final ArmHardware hardware;
-
-    public ArmSubsystem(ArmHardware hardware) {
-        this.hardware = Objects.requireNonNull(hardware);
-    }
-}
-```
-
-### 2. Centralized Configuration
-
-`Config.java` is for **software-only tunable values** — things that can be changed at runtime
-via Preferences (PID gains, max speeds, tolerances). Hardware-specific constants belong elsewhere:
-
-- **Motor inversion, current limits, gear ratios** → constants in the relevant hardware class
-- **CAN and PWM IDs** → constants in the class that creates the hardware (`RobotContainer` for the competition robot, the testbot class for testbots)
-
-```java
-// In Config.java — software-tunable values only
-interface Arm {
-    DoubleSupplier kP = pref("Arm/kP", 0.1);
-    DoubleSupplier kD = pref("Arm/kD", 0.01);
-    DoubleSupplier maxAngle = pref("Arm/MaxAngle", 90.0);
-    BooleanSupplier enabled = pref("Arm/Enabled?", true);
-
-    // Derived values use lambdas
-    DoubleSupplier halfMax = () -> maxAngle.getAsDouble() / 2.0;
-}
-
-// In the hardware class — hardware-specific constants
-public class ArmHardwareRev implements ArmHardware {
-    static final boolean INVERTED = false;
-    static final int CURRENT_LIMIT = 40;
-    static final double GEAR_RATIO = 1.0 / 50.0;
-}
-
-// CAN/PWM IDs live where hardware is instantiated
-public class RobotContainer {
-    static final int ARM_CAN_ID = 10;  // for competition robot
-}
-public class ArmTestbot extends TimedRobot {
-    static final int ARM_CAN_ID = 10;  // for standalone testing
-}
-
-// In the subsystem — use static imports for Config values
-import static frc.robot.Config.Arm.*;
-
-double p = kP.getAsDouble();
-```
-
-`Config.PIDFConfig` bundles kP/kI/kIZone/kD/kV under one Preferences path for motors that run closed-loop on the controller.
-
-### 3. Command Factories
-
-Simple commands are methods in subsystems, not separate classes:
-
-```java
-// Good - in XxxSubsystem.java
-public Command presetCommand(Preset preset) {
-    return startRun(
-        () -> {
-            currentMode = preset.name();
-            pid.reset();
-        },
-        () -> { /* execute logic */ }
-    );
-}
-```
-
-**Size guideline:** Command factory methods should be ~10 lines or less. If longer:
-1. Create a standalone command class in `frc.robot.commands.<subsystem>/`
-2. The factory method returns `new XxxCommand(this, ...)`
-3. The command class owns its state and reads config values directly
-
-```java
-// When factory would be too long, extract to a class:
-public Command driveCommand(GameController controller) {
-    return new SwerveTeleopCommand(this, controller);
-}
-
-// Add helper methods for commands to update subsystem state:
-public void setTelemetry(String mode, boolean sniper, boolean turbo) { ... }
-```
-
-### 4. Units Convention
-
-**User-facing (dashboard, preferences):** feet, degrees, ft/s, deg/s
-
-**Internal calculations:** meters, radians (WPILib standard)
-
-```java
-// Convert at boundaries
-double meters = Units.feetToMeters(feet);
-double radians = Units.degreesToRadians(degrees);
-```
-
----
-
-## Code Style
-
-### General
-
-- **Indentation**: 4 spaces (not tabs)
-- **Braces**: Opening brace on same line, closing brace on new line
-- **Blank Lines**: Use to separate logical sections
-
-### Naming Conventions
-
-| Type | Style | Example |
-|------|-------|---------|
-| Classes | PascalCase | `ArmSubsystem`, `SwerveTeleopCommand` |
-| Methods | camelCase | `presetCommand`, `getMotorAmps` |
-| Variables | camelCase | `currentMode`, `setpoint` |
-| Constants | UPPER_SNAKE | `MAX_VOLTS`, `GEAR_RATIO` |
-| Packages | lowercase | `frc.robot.subsystems.arm` |
-
-### File Naming
-
-| Type | Pattern | Example |
-|------|---------|---------|
-| Subsystem | `XxxSubsystem.java` | `ArmSubsystem.java` |
-| Hardware Interface | `XxxHardware.java` | `ArmHardware.java` |
-| Real hardware | `XxxHardwareRev.java`, `XxxHardwareCTRE.java` | `ArmHardwareRev.java` |
-| Simulation | `XxxHardwareSim.java` | `ArmHardwareSim.java` |
-| Command | `XxxCommand.java` | `SwerveTeleopCommand.java` |
-| Testbot | `XxxTestbot.java` | `ArmTestbot.java` |
-
-### Variable Naming Patterns
-
-```java
-// Booleans
-boolean isEnabled      // "is" prefix for state
-boolean hasValue       // "has" prefix for possession
-boolean atGoal()       // "at" prefix for position checks
-
-// State variables
-double currentAngle    // "current" for present state
-double latestVolts     // "latest" for most recent calculated value
-String currentMode     // mode tracking for debugging
-
-// Suppliers
-DoubleSupplier maxVelocity
-BooleanSupplier cosineCompensation
-```
-
-### Comments & Documentation
-
-```java
-/**
- * <p>Brief description. Use complete sentences.</p>
- *
- * @param paramName description (lowercase, no period)
- * @return description (lowercase, no period)
- */
-
-// lowercase for implementation comments
-// explain "why", document lessons learned
-
-//region Section Name ----------------------------------------------------------
-// code here
-//endregion
-```
-
-Common regions: `Implementation`, `Command factories`, `Constants`
-
-### Java Language Features
-
-```java
-// Use switch expressions (Java 14+)
-return switch (this) {
-    case OPTION1 -> value1.getAsDouble();
-    case OPTION2 -> value2.getAsDouble();
-};
-
-// Use lambda expressions
-DoubleSupplier derived = () -> base.getAsDouble() * 2.0;
-
-// Use static imports for Config
-import static frc.robot.Config.Arm.maxAngle;
-
-// Use Objects.requireNonNull() for validation
-this.hardware = Objects.requireNonNull(hardware);
-```
-
----
-
-## Subsystem Architecture
-
-> **Before creating a new subsystem**, check `claude-docs/` for existing implementations. A subsystem may already exist or have been started in a previous session.
-
-### Complete Subsystem Example
-
-```java
-/**
- * Implementation of a subsystem that controls [mechanism description].
- */
-public class XxxSubsystem extends SubsystemBase {
-
-    /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
-
-    /** Preset positions with values from configuration */
-    public enum XxxPreset {
-        POSITION1,
-        POSITION2;
-
-        public double value() {
-            return switch (this) {
-                case POSITION1 -> Config.Xxx.position1.getAsDouble();
-                case POSITION2 -> Config.Xxx.position2.getAsDouble();
-            };
-        }
-    }
-
-//region Implementation --------------------------------------------------------
-
-    final XxxHardware hardware;
-    final PIDController pid;
-    String currentMode;
-    double currentValue;
-
-    /**
-     * Creates a {@link XxxSubsystem}
-     * @param hardware the hardware interface (required)
-     */
-    public XxxSubsystem(XxxHardware hardware) {
-        this.hardware = Objects.requireNonNull(hardware);
-        this.pid = new PIDController(kP.getAsDouble(), 0, kD.getAsDouble());
-        this.currentMode = "idle";
-
-        // Dashboard publishing
-        SmartDashboard.putData(getName(), builder -> {
-            builder.addStringProperty("Mode", () -> currentMode, null);
-            builder.addDoubleProperty("ValueCurrent", () -> currentValue, null);
-            if (verboseLogging) {
-                builder.addDoubleProperty("Amps", hardware::getMotorAmps, null);
-            }
-        });
-    }
-
-    @Override
-    public void periodic() {
-        currentValue = hardware.getSomeValue();
-    }
-
-    private void applyVolts(double volts) {
-        hardware.applyVolts(Util.clampVolts(volts));
-    }
-
-//endregion
-
-//region Command factories -----------------------------------------------------
-
-    /** @return a command that holds the current position */
-    public Command idleCommand() {
-        return run(() -> applyVolts(0));
-    }
-
-    /**
-     * @param preset a preset position
-     * @return a command that moves to that position
-     */
-    public Command presetCommand(XxxPreset preset) {
-        return startRun(
-            () -> {
-                currentMode = preset.name();
-                pid.reset();
-            },
-            () -> {
-                double feedback = pid.calculate(currentValue, preset.value());
-                applyVolts(feedback);
-            });
-    }
-
-//endregion
-}
-```
-
-### Hardware Interface Example
-
-```java
-/**
- * Interface for the hardware of a [subsystem] subsystem.
- */
-public interface XxxHardware {
-
-    /** @return is the motor brake enabled? */
-    boolean isBrakeEnabled();
-
-    /** Enables/disables the motor brake */
-    void setBrake(boolean brake);
-
-    /** @return [description] in [units] */
-    double getSomeValue();
-
-    /** @return motor output current in amps */
-    double getMotorAmps();
-
-    /**
-     * Applies voltage to the motor
-     * @param volts the voltage to apply (will be clamped by subsystem)
-     */
-    void applyVolts(double volts);
-}
-```
-
-### Simulation Implementation Example
-
-```java
-/**
- * Implements {@link XxxHardware} for simulation.
- */
-public class XxxHardwareSim implements XxxHardware {
-
-    static final double GEAR_RATIO = 1.0 / 50.0;
-
-    final SomeWPILibSim sim;
-    final DoubleConsumer widget;
-
-    public XxxHardwareSim() {
-        this.sim = new SomeWPILibSim(
-            DCMotor.getNEO(1),
-            GEAR_RATIO,
-            // ... hardware-specific parameters as constants in this class
-        );
-        this.widget = createWidget();
-    }
-
-    private DoubleConsumer createWidget() {
-        Mechanism2d mech = new Mechanism2d(4, 4);
-        // ... configure visualization
-        SmartDashboard.putData("XxxHardwareSim", mech);
-        return value -> { /* update widget */ };
-    }
-
-    @Override
-    public void applyVolts(double volts) {
-        sim.setInputVoltage(volts);
-        sim.update(Util.DT);
-        widget.accept(getSomeValue());
-    }
-
-    // ... implement other interface methods
-}
-```
-
----
-
-## Command Patterns
-
-> **Before implementing commands**, check `claude-docs/` for established patterns in this codebase. Session logs document command approaches that worked (or didn't).
-
-### Command Factory (Preferred)
-
-```java
-/**
- * @param preset a preset angle
- * @return a command that moves to that angle using trapezoid motion
- */
-public Command presetCommand(ArmPreset preset) {
-    Trapezoid trapezoid = new Trapezoid(maxVelocity, maxAcceleration);
-    Timer timer = new Timer();
-    return startRun(
-        () -> {
-            currentMode = preset.name();
-            pid.reset();
-            trapezoid.calculate(currentAngle, currentVelocity, preset.angle());
-            timer.restart();
-        },
-        () -> {
-            State state = trapezoid.sample(timer.get());
-            closedLoop(state.position, state.velocity);
-        });
-}
-```
-
-### Standalone Command Class
-
-Use standalone command classes when:
-- Command logic exceeds ~10 lines (too complex for inline factory)
-- Command needs its own state fields (timers, PID state, etc.)
-- Command coordinates multiple subsystems
-
-```java
-/**
- * <p>Complex command with its own state.</p>
- */
-public class XxxCommand extends Command {
-
-    static final boolean enableLogging = false;
-
-    final Subsystem1 subsystem1;
-    final Subsystem2 subsystem2;
-
-    public XxxCommand(Subsystem1 subsystem1, Subsystem2 subsystem2) {
-        this.subsystem1 = Objects.requireNonNull(subsystem1);
-        this.subsystem2 = Objects.requireNonNull(subsystem2);
-        addRequirements(subsystem1, subsystem2);
-    }
-
-    @Override
-    public void initialize() {
-        // Reset PID controllers, timers, set currentMode
-    }
-
-    @Override
-    public void execute() {
-        // Run every 20ms
-    }
-
-    @Override
-    public void end(boolean interrupted) {
-        // Cleanup
-    }
-
-    @Override
-    public boolean isFinished() {
-        return false;
-    }
-}
-```
-
----
-
-## WPILib Command Types Reference
-
-| Command Type | Factory Method | Purpose |
-|-------------|----------------|---------|
-| `InstantCommand` | `runOnce()` | Executes once, finishes immediately |
-| `RunCommand` | `run()` | Runs continuously until interrupted |
-| `StartEndCommand` | `startEnd()` | Action on start, cleanup on end |
-| `FunctionalCommand` | `startRun()` | Full lifecycle with init + execute |
-| `WaitCommand` | `Commands.waitSeconds()` | Delays for duration |
-| `WaitUntilCommand` | `Commands.waitUntil()` | Waits until condition true |
-| `ConditionalCommand` | `Commands.either()` | Selects between two commands |
-| `SelectCommand` | `Commands.select()` | Selects from map at runtime |
-| `RepeatCommand` | `.repeatedly()` | Restarts when finished |
-| `DeferredCommand` | `Commands.defer()` | Creates command lazily |
-
-```java
-// Common factory examples
-return runOnce(() -> hardware.resetEncoder());           // instant
-return run(() -> applyVolts(0));                         // continuous
-return startEnd(() -> applyVolts(6.0), () -> applyVolts(0));  // start/end
-return startRun(() -> pid.reset(), () -> applyVolts(pid.calculate(current, target)));
-Commands.waitSeconds(2.0);
-Commands.waitUntil(() -> shooter.atSpeed());
-Commands.either(arm.highCommand(), arm.lowCommand(), () -> sensor.isDetected());
-```
-
----
-
-## Command Lifecycle
-
-| Method | When Called | Purpose |
-|--------|-------------|---------|
-| `initialize()` | Once, when scheduled | Reset PID, timers, set mode |
-| `execute()` | Every 20ms | Main control logic |
-| `isFinished()` | After each execute | Return `true` to end normally |
-| `end(boolean)` | Once, when ending | Cleanup; `interrupted=true` if cancelled |
-
-```java
-@Override
-public void initialize() {
-    pid.reset();
-    currentMode = "running";
-    timer.restart();
-    // DON'T: Create objects here (allocate in constructor)
-}
-
-@Override
-public void execute() {
-    applyVolts(pid.calculate(current, target));
-    // DON'T: Allocate objects (GC pauses) or exceed 20ms
-}
-
-@Override
-public void end(boolean interrupted) {
-    applyVolts(0);
-    currentMode = "idle";
-}
-```
-
----
-
-## Command Composition Patterns
-
-| Pattern | Factory | Decorator | End Condition |
-|---------|---------|-----------|---------------|
-| Sequential | `sequence(a, b, c)` | `a.andThen(b)` | Each finishes in order |
-| All Parallel | `parallel(a, b)` | `a.alongWith(b)` | ALL must finish |
-| Race Parallel | `race(a, b)` | `a.raceWith(b)` | ANY finishes (others stop) |
-| Deadline Parallel | `deadline(d, a, b)` | `a.deadlineWith(d)` | Deadline finishes (others stop) |
-
-```java
-// Sequential
-Commands.sequence(intake.deployCommand(), intake.runCommand().withTimeout(2.0));
-shooter.shootCommand().andThen(shooter.stowCommand());
-
-// Parallel variants
-Commands.parallel(arm.moveCommand(), intake.runCommand());      // wait for all
-Commands.race(intake.runCommand(), Commands.waitSeconds(5.0));  // first wins
-Commands.deadline(drivetrain.driveCommand(), shooter.spinUpCommand()); // deadline wins
-
-// Decorators
-command.withTimeout(2.0)                   // interrupt after duration
-       .until(() -> atGoal())              // interrupt when true
-       .onlyWhile(() -> button.get())      // interrupt when false
-       .unless(() -> skip())               // skip if true at start
-       .onlyIf(() -> ready())              // skip if false at start
-       .finallyDo((i) -> cleanup())        // always run at end
-       .repeatedly()                       // restart when finished
-```
-
----
-
-## Trigger Bindings
-
-| Method | When Starts | When Ends |
-|--------|-------------|-----------|
-| `onTrue()` | false→true | Command finishes |
-| `onFalse()` | true→false | Command finishes |
-| `whileTrue()` | Becomes true | false OR finishes |
-| `whileFalse()` | Becomes false | true OR finishes |
-| `toggleOnTrue()` | false→true (toggle) | Next toggle OR finishes |
-
-```java
-// Basic bindings
-operator.a().whileTrue(arm.presetCommand(ArmPreset.HIGH));  // hold to run
-operator.b().onTrue(shooter.shootCommand().withTimeout(1.0)); // press to start
-operator.x().toggleOnTrue(intake.runCommand());              // toggle on/off
-
-// Trigger composition
-operator.a().and(arm::isAtPosition).onTrue(shooter.shootCommand());  // AND
-operator.leftBumper().or(operator.rightBumper()).whileTrue(slowMode); // OR
-sensor.debounce(0.1);  // 100ms debounce
-```
-
----
-
-## Common Autonomous Patterns
-
-```java
-// Simple sequential auto
-public Command simpleAuto() {
-    return Commands.sequence(
-        shooter.spinUpCommand().until(() -> shooter.atSpeed()).withTimeout(2.0),
-        intake.feedCommand().withTimeout(1.0),
-        drivetrain.driveDistanceCommand(3.0)
-    );
-}
-
-// Parallel: prepare while driving
-public Command efficientAuto() {
-    return Commands.deadline(
-        drivetrain.driveToPositionCommand(target),
-        shooter.spinUpCommand(),
-        arm.scorePositionCommand()
-    ).andThen(intake.feedCommand().withTimeout(0.5));
-}
-
-// Conditional auto
-Commands.either(
-    pickupAndScoreSequence(),
-    drivetrain.parkCommand(),
-    () -> vision.seesGamePiece()
-);
-
-// Safety: timeouts + cleanup
-auto.withTimeout(14.5).finallyDo((i) -> { shooter.stop(); intake.stop(); });
-```
-
-In 2026 autos were PathPlanner files in `src/main/deploy/pathplanner/` selected at the robot with `DigitBoardProgramPicker` (a hardware picker on a REV DigitBoard, falling back to a dashboard chooser in simulation). Both pieces still exist in `util/`; the 2026 `AutonomousSubsystem` that tied them together did not carry over.
-
----
-
-## Wiring in RobotContainer
-
-```java
-public class RobotContainer {
-
-    // CAN/PWM IDs for the competition robot
-    static final int ARM_CAN_ID = 10;
-
-    // Controllers (GameController handles Xbox/8BitDo/Logitech)
-    final GameController driver = new GameController(0);
-    final GameController operator = new GameController(1);
-
-    // Subsystems
-    final SwerveSubsystem swerve;
-    final ArmSubsystem arm;
-
-    public RobotContainer() {
-        // Create hardware and subsystems
-        swerve = new SwerveSubsystem(RobotBase.isSimulation()
-                ? new SwerveHardwareSim()
-                : new SwerveHardwareCTRE());
-        arm = new ArmSubsystem(RobotBase.isSimulation()
-                ? new ArmHardwareSim()
-                : new ArmHardwareRev(ARM_CAN_ID));
-
-        // Set default commands
-        swerve.setDefaultCommand(swerve.driveCommand(driver));
-        arm.setDefaultCommand(arm.idleCommand());
-
-        // Bind controls
-        configureBindings();
-    }
-
-    private void configureBindings() {
-        driver.leftBumper().whileTrue(swerve.orbitCommand(driver));
-        driver.leftStick().onTrue(swerve.zeroPoseCommand());
-        operator.a().whileTrue(arm.presetCommand(ArmPreset.HIGH));
-    }
-}
-```
-
----
-
-## Dashboard Integration
-
-### Key Naming for Alphabetical Grouping
-
-Dashboard tools like Elastic display values in **alphabetical order**. To keep related values together, put the category first, then the qualifier:
-
-| Pattern | Example Keys (sorted) | Why It Works |
-|---------|----------------------|--------------|
-| `CategoryQualifier` | `HeadingCurrent`, `HeadingDesired`, `HeadingError`, `HeadingGoal` | All heading values group together |
-| `QualifierCategory` | `CurrentHeading`, `DesiredHeading`, `ErrorHeading`, `GoalHeading` | Scattered across the list |
-
-**Standard qualifiers:**
-- `Current` - where the robot actually is now
-- `Desired` - where we want it to be now (moving setpoint from profile)
-- `Error` - difference between desired/goal and current
-- `Goal` - final destination / target
-
-**Example:** For a command tracking both distance and heading:
-```
-DistanceCurrent, DistanceDesired, DistanceError, DistanceGoal
-HeadingCurrent, HeadingDesired, HeadingError, HeadingGoal
-VelocityDesired, VelocityFeedback
-OmegaDesired, OmegaFeedback
-```
-
-### Dashboard Code Pattern
-
-```java
-SmartDashboard.putData(getName(), builder -> {
-    // Always include mode and key state
-    builder.addStringProperty("Mode", () -> currentMode, null);
-    builder.addBooleanProperty("AtGoal?", this::atGoal, null);
-
-    // Category prefix groups related values together alphabetically
-    builder.addDoubleProperty("AngleCurrent", () -> currentAngle, null);
-    builder.addDoubleProperty("AngleDesired", () -> desiredAngle, null);
-    builder.addDoubleProperty("AngleError", () -> error, null);
-    builder.addDoubleProperty("AngleGoal", () -> targetAngle, null);
-
-    // Gate verbose logging
-    if (verboseLogging) {
-        builder.addDoubleProperty("Amps", hardware::getMotorAmps, null);
-        builder.addDoubleProperty("VoltsFeedback", () -> latestFeedback, null);
-        builder.addDoubleProperty("VoltsFeedforward", () -> latestFeedforward, null);
-    }
-});
-```
-
----
-
-## Testing with Testbots
-
-```java
-/**
- * Standalone test program for the arm subsystem.
- */
-public class ArmTestbot extends TimedRobot {
-
-    static final int ARM_CAN_ID = 10;
-
-    ArmSubsystem arm;
-    GameController controller;
-
-    public ArmTestbot() {
-        arm = new ArmSubsystem(RobotBase.isSimulation()
-                ? new ArmHardwareSim()
-                : new ArmHardwareRev(ARM_CAN_ID));
-        controller = new GameController(0);
-
-        arm.setDefaultCommand(arm.idleCommand());
-
-        controller.a().whileTrue(arm.presetCommand(ArmPreset.LOW));
-        controller.b().whileTrue(arm.presetCommand(ArmPreset.HIGH));
-    }
-
-    @Override
-    public void robotPeriodic() {
-        CommandScheduler.getInstance().run();
-    }
-}
-```
-
-Run with: `./gradlew simulateJava -Probot=ArmTestbot`
-
-`Main.java` reads the `ROBOT_CLASS` environment variable that `build.gradle` sets from `-Probot`, so there is no need to edit `Main` to switch testbots.
-
----
-
-## Common Utilities
-
-> **Before creating new utilities**, check `util/` package and `claude-docs/` session logs. A helper may already exist or have been discussed in a previous session.
-
-### Util Class
-
-```java
-// Voltage clamping (ALWAYS do this before hardware)
-double volts = Util.clampVolts(calculatedVolts);
-
-// Speed limiting
-Util.clampFeetAndDegrees(speeds, maxTranslate, maxRotate);
-
-// Angle wrapping to (-180, 180)
-double wrapped = Util.degreeModulus(degrees);
-
-// Preferences helpers
-DoubleSupplier pref = Util.pref("Category/Name", defaultValue);
-BooleanSupplier flag = Util.pref("Category/Flag?", false);
-
-// Pose utilities
-double distance = Util.feetBetween(pose1, pose2);
-
-// Alliance handling (reads FMSInfo/IsRedAlliance from NT when no FMS, so it can be flipped in sim)
-boolean red = Util.isRedAlliance();
-
-// Driver-relative speeds
-ChassisSpeeds robotRelative = Util.fromDriverRelativeSpeeds(driverSpeeds, heading);
-
-// Logging
-Util.log("Message with %s format", arg);
-
-// Pose publishing
-Util.publishPose("KeyName", pose);
-```
-
-### Field Class
-
-Field-related utilities including AprilTag lookups and field boundaries. The game-specific region is empty until the 2027 game is revealed.
-
-```java
-// AprilTag lookups
-AprilTagFieldLayout layout = Field.getFieldLayout();
-AprilTag tag = Field.getTag(tagId);
-Pose2d tagPose = Field.getTagPose(tagId);
-Pose2d facingTag = Field.getPoseFacingTag(tagId, offsetFeet);
-AprilTag closest = Field.closestTagFilteredBy(pose, tag -> tag.ID < 10);
-
-// Field boundary checks
-boolean outside = Field.isOutsideField(pose);
-
-// Game-specific locations go in the "Game-specific locations" region of Field.java
-```
-
-### Other utilities
-
-| Class | Purpose |
-|-------|---------|
-| `Trapezoid` | Wraps `TrapezoidProfile` with supplier-backed constraints; see below |
-| `TeleopInput` | Deadband/exponent conditioning and turbo/sniper mode from bumpers, driven by `Config.SwerveTeleop` |
-| `CommandLogger` | Logs command init/finish/interrupt and button presses, gated by `Config.Logging`; enabled in `Robot`, poll from `robotPeriodic()` |
-| `PowerLog` | Writes battery voltage, brownouts, and CAN health to the wpilog every loop; start after `DataLogManager.start()` |
-| `DigitBoard`, `DigitBoardProgramPicker` | REV DigitBoard driver and an auto-program picker that uses it (dashboard chooser in sim) |
-
-### Constants
-
-```java
-Util.MAX_VOLTS        // 12.0
-Util.DT               // 0.02 (20ms loop time)
-Util.NAN_ROTATION     // Rotation2d with NaN
-Util.NAN_POSE         // Pose2d with NaN values
-Util.ZERO_SPEED       // ChassisSpeeds with 0 values
-```
-
-### Trapezoid
-
-Use for smooth motion profiles:
-
-```java
-Trapezoid trapezoid = new Trapezoid(maxVelocity, maxAcceleration);
-trapezoid.calculate(startPosition, startVelocity, endPosition);
-
-// Sample the profile
-State state = trapezoid.sample(elapsedTime);
-double position = state.position;
-double velocity = state.velocity;
-```
-
----
+## Architecture Rules
+
+Details and examples: `frc-patterns` skill.
+
+- **Hardware abstraction.** Subsystems depend on an `XxxHardware` interface, never on motor classes.
+  Implementations: `XxxHardwareSim` plus `XxxHardwareRev` / `XxxHardwareCTRE`.
+- **Where values live.**
+  - `Config.java`: software-tunable only (gains, speeds, tolerances, presets) via `pref(...)`.
+    Booleans end in `?`. `Config.PIDFConfig` for on-controller PIDF.
+  - Hardware class: inversion, current limits, gear ratios, physical constants.
+  - Where hardware is created (`RobotContainer`, testbot): CAN/PWM IDs.
+- **Command factories** in the subsystem for anything ~10 lines or less; otherwise a class in
+  `commands/<subsystem>/` returned by a factory method.
+- **Units.** Dashboard/Preferences: feet, degrees, ft/s, deg/s. Internal: meters, radians. Convert at
+  boundaries with `Units`. Put the unit in names that cross a boundary (`getHeightFeet`).
+- **Dashboard keys** are `CategoryQualifier` so they sort together: `AngleCurrent`, `AngleDesired`,
+  `AngleError`, `AngleGoal`. Always publish `Mode`.
+- **Style.** 4-space indent, same-line braces, `//region Name ---` sections
+  (`Implementation`, `Command factories`, `Constants`), switch expressions, `Objects.requireNonNull`
+  on constructor params, `is/has/at` boolean prefixes, `current/latest` state prefixes.
 
 ## Critical Rules
 
-### Must Do
+**Must:**
+- Check `claude-docs/`, `util/`, and `Config.java` before creating anything; **ask if something similar exists**.
+- Clamp volts with `Util.clampVolts()` before hardware.
+- Reset PID/profiles in `initialize()` (or the `startRun` start lambda), not constructors.
+- `addRequirements()` in every command class; track `currentMode`.
+- Build (`./gradlew build`) before saying something is done; test in sim when behavior changed.
+- Log every session in `claude-docs/`.
 
-- **Check `claude-docs/` first** - Read previous session logs before starting work
-- **Check for existing code** - Search before creating new classes/utilities
-- **Check before creating subsystems** - Read `claude-docs/` to see if a subsystem was started or discussed previously
-- **Ask if duplicate found** - If something similar exists, ask the user before proceeding
-- **Use Config.java** for software-tunable values (PID gains, speeds, tolerances)
-- **Put CAN/PWM IDs** where hardware is created (`RobotContainer` or testbot class)
-- **Put hardware constants** (motor inversion, current limits, gear ratios) in the hardware class
-- **Clamp voltages** with `Util.clampVolts()` before sending to hardware
-- **Reset PID** in command `initialize()`, not constructor
-- **Call `addRequirements()`** in all commands
-- **Use `Objects.requireNonNull()`** for constructor parameters
-- **Track `currentMode`** for dashboard debugging
-- **Log every session** to `claude-docs/` folder before ending
+**Must not:**
+- Hardcode tunables in subsystem code, or put CAN IDs / hardware constants in `Config.java`.
+- Use an I term. Allocate objects in `periodic()`/`execute()`. Access hardware from commands.
+- Mix units. Skip clamping. Edit `vendordeps/`, `LimelightHelpers`, or hand-edit `TunerConstants`.
 
-### Must Not
-
-- **Don't hardcode** tunable values in subsystem code
-- **Don't put hardware constants** (CAN IDs, motor inversion, current limits) in Config.java
-- **Don't use I term** in PID - causes integral windup
-- **Don't allocate objects** in `periodic()` - causes GC pauses
-- **Don't access hardware** directly from commands - go through subsystem
-- **Don't mix units** - convert at boundaries, be consistent internally
-- **Don't skip voltage clamping** - motors can be damaged
+**Common mistakes to flag when reading code:** hardcoded tunables; CAN IDs or hardware constants in
+Config; missing voltage clamp; PID reset in a constructor; missing `addRequirements`; hardware access
+from commands; any I term; auto steps with no timeout; motors with no current limit.
 
 ---
 
-## Common Mistakes to Recognize
+## Session Logging
 
-When reading existing code, watch for these issues:
+**Start:** read the newest logs in `claude-docs/`. Never silently overwrite, duplicate, or re-add
+something a log says was removed; ask.
 
-1. **Hardcoded tunable values** - PID gains, speeds, tolerances should be in Config.java
-2. **CAN/PWM IDs in Config** - Should be constants where hardware is created
-3. **Hardware constants in Config** - Motor inversion, current limits belong in the hardware class
-4. **Missing voltage clamp** - Check `applyVolts` calls
-5. **PID reset in constructor** - Should be in `initialize()`
-6. **Missing `addRequirements`** - Commands must declare subsystem dependencies
-7. **Hardware access in commands** - Should go through subsystem methods
-8. **I term in PID tuning** - Suggests potential windup issues
-
----
-
-## Debugging Tips
-
-### Build Failures
-
-```bash
-./gradlew build --stacktrace  # Show full error trace
-./gradlew clean build         # Clean rebuild
-```
-
-### Simulation Issues
-
-- Check that `XxxHardwareSim` implements all `XxxHardware` methods
-- Verify `Util.DT` is used for simulation updates
-- Check dashboard for `currentMode` to see command state
-- With the simulator running, the `frc-networktables` MCP server can read any NetworkTables value, drive the robot, and change robot mode (see `.mcp-server/README.md`)
-
-### Runtime Issues
-
-- Enable `verboseLogging` in the subsystem
-- Check `currentMode` on dashboard to verify command execution
-- Watch motor amps for stalls or unexpected loads
-- Verify PID parameters in Preferences/NetworkTables
-- Turn on `Logging/VerboseEnabled?` plus `Logging/Commands?` or `Logging/Controller?` in Preferences to see command and button activity in the console
-- After a brownout, read the `.wpilog` (and `.hoot` if using CTRE) in AdvantageScope; `Robot` starts both logs at boot
-
----
-
-## Session Logging (REQUIRED)
-
-### Before Starting: Check What's Been Done
-
-**ALWAYS read the `claude-docs/` folder before starting work.** This prevents:
-- Duplicating work that was already completed
-- Recreating code that was intentionally removed
-- Missing context from previous sessions
-- Conflicting with in-progress work
-
-```bash
-# Check recent session logs
-ls -la claude-docs/
-
-# Read the most recent logs to understand current state
-```
-
-**Before creating anything new, check for duplicates:**
-1. Has this subsystem/feature been started already? Check `claude-docs/`
-2. Does this utility already exist? Check `util/` package
-3. Is this config parameter already defined? Check `Config.java`
-4. Was this tried before and abandoned? Check session logs for context
-
-**If you find something similar or potentially duplicate, ASK THE USER before proceeding:**
-
-Example questions to ask:
-- "I found an existing `ShooterSubsystem` in a previous session log. Should I continue that work or start fresh?"
-- "There's already a `clampVolts()` method in `Util.java`. Should I use that or create a new one?"
-- "I see `Arm/kP` is already defined in Config.java. Did you want me to modify it or add a new parameter?"
-- "A previous session attempted this feature but noted issues with X. Should I try a different approach?"
-
-**Never silently:**
-- Overwrite existing code without asking
-- Create a duplicate of something that exists
-- Ignore previous session notes about failed approaches
-
-### After Every Session: Log Your Work
-
-**After every coding session, you MUST log what you did to the `claude-docs/` folder.**
-
-### Log File Format
-
-Create a new markdown file for each session: `claude-docs/YYYY-MM-DD-brief-description.md`
-
-```markdown
-# Session: [Brief Description]
-
-**Date**: YYYY-MM-DD
-**Duration**: ~X minutes
-
-## Summary
-
-[1-2 sentence overview of what was accomplished]
-
-## Changes Made
-
-### Files Created
-- `path/to/NewFile.java` - [description]
-
-### Files Modified
-- `path/to/ExistingFile.java` - [what changed and why]
-
-### Files Deleted
-- `path/to/RemovedFile.java` - [reason for deletion]
-
-## Config Changes
-
-- Added `Category/Parameter` with default value X
-- Modified `Category/OtherParam` from X to Y
-
-## Commands Added/Modified
-
-| Command | Subsystem | Description |
-|---------|-----------|-------------|
-| `commandName()` | XxxSubsystem | [what it does] |
-
-## Testing Done
-
-- [ ] `./gradlew build` - passed/failed
-- [ ] Simulation tested - [results]
-- [ ] Specific tests run - [results]
-
-## Known Issues / TODO
-
-- [ ] Issue that needs follow-up
-- [ ] Thing that wasn't finished
-
-## Notes for Next Session
-
-[Any context the next AI assistant (or human) should know]
-```
-
-### When to Log
-
-- **End of every session** - Even if you only made small changes
-- **Before switching tasks** - Log current work before starting something new
-- **After completing a feature** - Document what was built
-- **When encountering blockers** - Document issues for future reference
-
-### Log File Naming
-
-Use descriptive names that sort chronologically:
-- `2027-01-10-add-shooter-subsystem.md`
-- `2027-01-12-fix-arm-pid-tuning.md`
-- `2027-01-15-refactor-swerve-commands.md`
-
----
-
-## New Subsystem Checklist
-
-1. [ ] Create package `frc.robot.subsystems.xxx`
-2. [ ] Add config interface in `Config.java` (software-tunable values only)
-3. [ ] Create `XxxHardware.java` interface
-4. [ ] Create `XxxSubsystem.java` with command factories
-5. [ ] Create `XxxHardwareSim.java` for simulation
-6. [ ] Create `XxxTestbot.java` for testing
-7. [ ] Wire up in `RobotContainer.java` (CAN/PWM IDs as constants here)
-8. [ ] CAN/PWM IDs as constants in testbot class too
-9. [ ] Hardware constants (inversion, current limits) in hardware class
-10. [ ] Commands reset PID in `initialize()`
-11. [ ] Commands set `currentMode` for debugging
-12. [ ] Voltages clamped before hardware
-13. [ ] Dashboard telemetry added
-14. [ ] `Objects.requireNonNull()` for constructor params
-15. [ ] **Log session to `claude-docs/`**
-
----
-
-## Hardware & Software Ecosystem
-
-### Hardware
-
-- **roboRIO**: Main controller (ARM Linux)
-- **CAN bus**: Motor controllers, sensors communicate via CAN
-- **NetworkTables**: Real-time data sharing with dashboard
-- **Limelight**: AprilTag-based vision for pose estimation (used in 2026)
-- **QuestNav**: Meta Quest headset for pose estimation (vendordep carried over, optional)
-- **REV DigitBoard**: Hardware auto-program picker (driver in `util/`)
-- **VH-109 radio**: See `claude-docs/radio-guide.md`
-
-### Motor Controllers
-
-- REV SparkMax/SparkFlex (NEO motors)
-- CTRE TalonFX (Falcon / Kraken motors), used for swerve in 2026
-- Both support onboard PID ("hardware PID")
-
-### Dashboard Tools
-
-- Elastic (real-time telemetry, what the drive team uses)
-- AdvantageScope (log replay, pose visualization)
-- Shuffleboard (WPILib standard)
-
----
+**End:** create `claude-docs/YYYY-MM-DD-brief-description.md` using the template in
+`claude-docs/README.md` (summary, files changed, config changes, commands, testing done, open
+issues, notes for next session). Add a line to the index below for significant sessions.
 
 ## Boundaries
 
-**Never modify**:
-- `vendordeps/` - Vendor dependency files (use the WPILib VS Code extension to manage them)
-- `WPILib-License.md` - License file
-- `.wpilib/` - WPILib configuration (except the one-time 2027 upgrade)
+- **Never modify:** `vendordeps/` (use the WPILib extension), `WPILib-License.md`, `.wpilib/` (except the 2027 upgrade).
+- **Never delete:** anything in `claude-docs/`.
+- **Never commit:** credentials or hardcoded IPs, `.gradle/`, sim state (`simgui*.json`, `networktables.json`), logs (`*.wpilog`, `*.hoot`).
+- **Ask first:** changes to swerve, vision, established driver bindings, or anything that disables a safety limit.
 
-**Never delete**:
-- `claude-docs/` - Session logs (only add new files, never remove old ones)
+## Resources
 
-**Never commit**:
-- Hardcoded IP addresses or credentials
-- `.gradle/` build artifacts
-- Simulator state files (`simgui*.json`, `networktables.json`) or logs (`*.wpilog`, `*.hoot`); `.gitignore` covers these
-
-**Always commit**:
-- `claude-docs/*.md` - Session logs should be tracked in git
-
----
-
-## Additional Resources
-
-- **WPILib Documentation**: https://docs.wpilib.org/
-- **Command-Based Programming**: https://docs.wpilib.org/en/stable/docs/software/commandbased/
-- **PID Control**: https://docs.wpilib.org/en/stable/docs/software/advanced-controls/
-- **Preferences**: https://docs.wpilib.org/en/stable/docs/software/basic-programming/robot-preferences.html
-- **CTRE Phoenix 6**: https://v6.docs.ctr-electronics.com/
-- **REVLib**: https://docs.revrobotics.com/
-- **PathPlanner**: https://pathplanner.dev/
-- **Chief Delphi** (community forum): search with `site:chiefdelphi.com <topic>`
-- **2026 robot code** (for reference implementations of swerve, Limelight, LED, PathPlanner autos): https://github.com/Robohawk2022/2026CompetitionRobot
+- WPILib: https://docs.wpilib.org/ (2027: https://docs.wpilib.org/en/2027/ once published) ·
+  SystemCore: https://github.com/wpilibsuite/SystemcoreTesting
+- CTRE Phoenix 6: https://v6.docs.ctr-electronics.com/ · REVLib: https://docs.revrobotics.com/ · PathPlanner: https://pathplanner.dev/
+- Chief Delphi: search `site:chiefdelphi.com <topic>` · The `frc-docs` MCP server searches WPILib, CTRE, and Chief Delphi.
+- 2026 robot code (swerve, Limelight, LED, PathPlanner autos): https://github.com/Robohawk2022/2026CompetitionRobot
 
 ---
 
 ## Session Documentation Index
-
-The `claude-docs/` folder contains session logs with implementation details. Key entries:
 
 ### Setup
 - [Scaffold 2027 project](claude-docs/2026-12-06-scaffold-2027-project.md) - What was carried over from 2026 and what still needs doing at kickoff
 - [Bring over swerve and limelight](claude-docs/2026-12-06-bring-over-swerve-and-limelight.md) - Drivetrain and vision code from 2026, and the one game-specific check that was stubbed out
 
 ### Tooling
-- [Status line and PR review](claude-docs/2026-12-07-statusline-and-pr-review.md) - Claude Code status line (subscription, model, GitHub account, branch), `gh` in the devcontainer, how the `main` rulesets and the `code-owners` bypass work
-- [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub (marketplace is stale), Gradle import JDK 17, MCP Python venv
+- [Status line and PR review](claude-docs/2026-12-07-statusline-and-pr-review.md) - Claude Code status line, `gh` in the devcontainer, `main` rulesets and the `code-owners` bypass
+- [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub, Gradle import JDK 17, MCP Python venv
 - [postAttach exit 127 fix](claude-docs/2026-12-07-fix-wpilib-extension-postattach.md) - WPILib extension script uses `code-server`, not the image's `code` stub
+- [Deploy gate](claude-docs/2026-12-07-deploy-gate.md) - Records the deployed commit and flags deploys not on `origin/main`
+- [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes
 
-### Guides for New Developers
+### Guides
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
 - [Radio Guide](claude-docs/radio-guide.md) - Flashing and configuring the VH-109 radio
-
-Add a line here for each significant session so the next person can find it.
