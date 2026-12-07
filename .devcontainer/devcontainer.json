@@ -12,12 +12,18 @@
     },
     "customizations": {
         "vscode": {
+            // The WPILib extension (Manage Vendor Libraries, project import at season upgrade)
+            // is NOT listed here: the marketplace copy is stuck at 2023.0.0. postAttachCommand
+            // installs the right version from GitHub (.devcontainer/install-wpilib-extension.sh).
+            // Deploying to the robot is done from the host, not the container.
             "extensions": [
-                "vscjava.vscode-java-pack",
-                // WPILib commands (Manage Vendor Libraries, project import at season upgrade).
-                // Deploying to the robot is done from the host, not the container.
-                "wpilibsuite.vscode-wpilib"
-            ]
+                "vscjava.vscode-java-pack"
+            ],
+            "settings": {
+                // The Java extension otherwise imports the Gradle project with its own bundled
+                // JDK (25), which Gradle 8.11 can't run on ("Can't use Java 25 and Gradle 8.11").
+                "java.import.gradle.java.home": "/usr/lib/jvm/msopenjdk-current"
+            }
         }
     },
     // Gradle downloads and dependency caches live in a named volume, so rebuilds
@@ -34,5 +40,8 @@
     },
     // Docker creates the named volume owned by root, so Gradle can't write to it until
     // it is handed to the vscode user. Safe to repeat on every rebuild.
-    "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle && bash .devcontainer/install-claude.sh && bash .devcontainer/verify.sh"
+    // install-python.sh builds .mcp-server/venv for the MCP servers in .mcp.json.
+    "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.gradle && bash .devcontainer/install-claude.sh && bash .devcontainer/install-python.sh && bash .devcontainer/verify.sh",
+    // Needs the `code` CLI, which exists only after VS Code attaches. Cheap no-op once installed.
+    "postAttachCommand": "bash .devcontainer/install-wpilib-extension.sh"
 }
