@@ -8,6 +8,13 @@ FRC robot code for Team 3373 (RoboHawks), 2027 season. Java 17, WPILib command-b
 
 See [Session Logging](#session-logging-required) section.
 
+## Screenshots
+
+When the user says "see screenshot" (or "look at the screenshot", "I took a screenshot", or similar),
+they mean the `screenshots/` folder at the repo root. List it, open the **newest** file with the
+Read tool, and answer from what it shows. Don't ask for a path. The folder is in `.gitignore`, so
+screenshots are never committed; each person has their own copy of the folder.
+
 ## Quick Start
 
 ```bash
@@ -1192,6 +1199,9 @@ The `claude-docs/` folder contains session logs with implementation details. Key
 ### Setup
 - [Scaffold 2027 project](claude-docs/2026-12-06-scaffold-2027-project.md) - What was carried over from 2026 and what still needs doing at kickoff
 - [Bring over swerve and limelight](claude-docs/2026-12-06-bring-over-swerve-and-limelight.md) - Drivetrain and vision code from 2026, and the one game-specific check that was stubbed out
+
+### Tooling
+- [Status line and PR review](claude-docs/2026-12-07-statusline-and-pr-review.md) - Claude Code status line (subscription, model, GitHub account, branch), `gh` in the devcontainer, how the `main` rulesets and the `code-owners` bypass work
 
 ### Guides for New Developers
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
