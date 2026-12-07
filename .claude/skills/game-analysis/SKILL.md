@@ -13,8 +13,13 @@ manual. Mark estimates as estimates. Humans make the strategy call; this makes t
 ## 0. Inputs
 
 - `game/manual.txt` must exist (else: `bash game/update-manual.sh`; no PDF → stop and say how to add it).
-- The manual is long (~150+ pages). Read it in sections by line range; don't skip the scoring tables,
-  the match-period rules, the robot construction (R) limits, or the glossary.
+- The manual is long (~150+ pages). Use `game/sections-index.txt` (`<line> <section> <title>`) to
+  jump to sections and read them by line range. Don't skip: game overview, ARENA/field elements
+  (with dimensions), match periods, scoring + RP tables, violations, G-rules, R101-R1xx
+  (size/extension/weight), and the glossary terms those rules use. Event/tournament sections can be skipped.
+- **Figures are not in `manual.txt`** (field drawings, AprilTag map, dimension callouts). When you
+  need one (field layout, symmetry, element positions), Read the PDF pages directly:
+  `game/manual.pdf` with `pages` (page numbers are in the `N of M` footers of `manual.txt`).
 - If the user gives extra inputs (reveal video notes, field drawings, team constraints such as
   budget, build space, or "we must reuse the swerve"), use them and say so.
 - With a focus argument, do only those sections, at the same rigor.
@@ -29,13 +34,21 @@ manual. Mark estimates as estimates. Humans make the strategy call; this makes t
 4. **Robot constraints**: frame perimeter, height (start and extended), extension limits,
    weight, bumper rules, game-piece possession limits, energy/air limits, anything surprising.
    One row each, rule-cited.
+   - **Cross-check field geometry against the robot limits.** Field elements often set tighter
+     *design* limits than the rules (2026: a 22.25 in trench under a 30 in height rule), and
+     endgame targets can collide with the height/extension rules (2026: climbing above a 45 in
+     rung while never exceeding 30 in tall). Call these out; they drive the archetype.
+   - **Scoring availability**: anything that turns scoring on/off over time (2026: hubs alternating
+     active/inactive by shift) or changes by event level (DCMP/CMP RP thresholds). Map out the
+     windows per alliance; they decide hopper/stockpile strategy and driver displays.
 
 ## 2. Do the math (section 5)
 
 - For each scoring method: points per piece, **estimated cycle time** (drive distance from field
   dimensions ÷ realistic speed ~3-4 m/s, plus intake/score time), and points per match
   for a weak / average / strong robot. Show the arithmetic.
-- Auto: what a 15 s routine can realistically score with our swerve (one, two, three pieces).
+- Auto: what a routine of the manual's AUTO length (2026 was 20 s, not the old 15; check) can realistically
+  score with our swerve (one, two, three pieces), and any side effect of the AUTO result.
 - Endgame: points vs time needed; when it beats one more cycle.
 - RP: which ranking points are achievable by a single robot, which need the alliance.
 

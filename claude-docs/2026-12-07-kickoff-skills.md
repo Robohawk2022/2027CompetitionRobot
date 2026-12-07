@@ -39,3 +39,22 @@ holds the manual as searchable text, so rule questions are answered from quoted 
 
 - Dry run before Jan 9: `/rule-check` and `/game-analysis` against the 2026 manual
 - Then `/tune`, `/auto`, `/sim-test`, `/pit-check`, `/match-debug`, and the reviewer/sim-verifier agents
+
+## Dry run: `/game-analysis` on the 2026 manual (same day)
+
+Ran the skill on the 2026 manual (TU22) in a scratch folder; output was not committed. It took
+about 10 reads of targeted line ranges. Fixes that came out of it:
+
+- `update-manual.sh` also writes `game/sections-index.txt` (132 sections for 2026) for jumping to
+  "Scoring", "Robot design", etc. by line number.
+- **pdftotext drops figures.** Both skills now say to Read the PDF page for field drawings, the tag
+  map, and the symmetry decision. Field symmetry could not be decided from text alone.
+- `/game-analysis` now cross-checks field geometry against the robot limits (2026: the 22.25 in trench
+  vs the 30 in height rule; L3 climb vs never exceeding 30 in) and maps scoring availability windows
+  (2026: hub active/inactive shifts, DCMP/CMP thresholds).
+- Removed the 15 s AUTO assumption (2026 AUTO was 20 s).
+
+Headline findings the dry run produced, so the user can judge quality against how 2026 actually played:
+fuel volume (hopper × feed rate × active time) decides matches; stockpile during the inactive shift;
+shoot from anywhere in the alliance zone; design to fit under the trench; L1 climb always, L3 is a
+stretch goal; ENERGIZED is reachable by one robot, TRAVERSAL needs two.

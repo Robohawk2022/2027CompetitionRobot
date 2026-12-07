@@ -24,6 +24,10 @@ year and an outdated answer can cost a match or an inspection.
 - Rule sections: **R** robot construction, **G** gameplay, **H** human/team, **E/T/I** event and
   tournament, **Q** referee interaction. Index lines are `<ID> <line> <start of text>`; a rule
   can appear more than once (cross-references), so read the line that starts the rule's own text.
+- `game/sections-index.txt` lists section headings with line numbers (field dimensions, scoring
+  criteria, and definitions often live in sections, not in numbered rules).
+- If the answer depends on a figure (field drawing, extension diagram), Read the PDF page
+  (`game/manual.pdf`, `pages`); figures are not in `manual.txt`.
 - Read each candidate rule **in full**, with its blue-box examples/notes, plus the **definitions**
   of every capitalized term it uses (glossary/definitions section). Check `game/rulings.md` for an
   earlier answer or an official Q&A answer on the same point.
