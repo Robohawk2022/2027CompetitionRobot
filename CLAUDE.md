@@ -115,28 +115,20 @@ Read the newest file, answer from it. Don't ask for a path. The folder is git-ig
 
 ## Season Setup (2027 upgrade: SystemCore)
 
-The repo was scaffolded in December 2026 on the **2026 toolchain** (GradleRIO 2026.2.1, 2026
-vendordeps, roboRIO). Treat those versions as placeholders. 2027 is a larger change than usual:
+The repo was scaffolded in December 2026 on the **2026 toolchain** (GradleRIO 2026.2.1, 2026 vendordeps, roboRIO,
+Java 17). Treat those versions as placeholders. **2027 is a larger change than usual** (SystemCore controller,
+Java 25, `edu.wpi.first` → `org.wpilib`, SmartDashboard/Sendable removed, new CAN bus model, removed hardware APIs).
 
-- **SystemCore replaces the roboRIO.** Team number and network config are set in SystemCore's web UI.
-- **Java packages move from `edu.wpi.first.*` to `org.wpilib.*`.** Every import changes.
-- **Removed:** relays, analog outputs, analog gyros, SPI, analog triggers, DMA, counters, interrupts,
-  PathWeaver, mutable Java units. I2C uses a Qwiic pinout (cables differ from roboRIO).
-
-Upgrade steps once WPILib 2027 ships (expected first week of January):
-1. Read the official 2027 changelog and SystemCore docs (docs.wpilib.org, `wpilibsuite/SystemcoreTesting`)
-   and note anything this codebase uses that changed or was removed.
-2. Install WPILib 2027; run **WPILib: Import a WPILib 2026 Gradle project** on this folder.
-3. Re-add the team's `build.gradle` customizations the importer drops: `-Pheadless`, `-Probot`, and
-   the deploy gate (`gradle/deploy-gate.gradle`). Check the git history of `build.gradle`.
-4. Fix imports (`edu.wpi.first` → `org.wpilib`) and any removed APIs; update the examples in the
-   `frc-patterns` skill and the hooks in `.claude/hooks/` to match.
-5. Re-add vendordeps via **WPILib: Manage Vendor Libraries** as each vendor publishes 2027 JSON
-   (CTRE Phoenix 6, REVLib, PathPlanner, QuestNav if used); delete the 2026 JSON.
-6. Bump `WPILIB_VERSION` in `.devcontainer/install-wpilib-extension.sh`; confirm
-   `.wpilib/wpilib_preferences.json` has `"projectYear": "2027"`, `"teamNumber": 3373`.
-7. `./gradlew build`, `./gradlew simulateJava`, then deploy to SystemCore and drive the swerve.
-   Log the upgrade in `claude-docs/`.
+**The full checklist, with where each change hits our code and the order to do it, is
+[`claude-docs/systemcore-upgrade-checklist.md`](claude-docs/systemcore-upgrade-checklist.md).** Read it before touching
+build files. Key points:
+- Already done: all dashboard publishing goes through `util/Dash.java`; testbots use constructors.
+- The importer only fixes `build.gradle`: the **devcontainer, `verify.sh`, and CI** also need JDK 25, and the deploy gate
+  needs the SystemCore task names.
+- Regenerate `TunerConstants` in Tuner X; replace `LimelightHelpers` with the vendor's 2027 file.
+- The REV DigitBoard probably won't fit (no MXP port): confirm with REV, fall back to a dashboard chooser.
+- Stay on Commands v2. Skip PathPlanner unless its 2027 library is ready.
+- Vendor libraries were alpha in December; re-check each before adopting.
 
 ---
 
@@ -198,6 +190,7 @@ Details and examples: `frc-patterns` skill.
 **Must:**
 - Check `claude-docs/`, `util/`, and `Config.java` before creating anything; **ask if something similar exists**.
 - Clamp volts with `Util.clampVolts()` before hardware.
+- Publish to the dashboard **only through `frc.robot.util.Dash`** (`Dash.putData(name, builder -> builder.addDouble(...))`); never `SmartDashboard` directly (removed in 2027).
 - Reset PID/profiles in `initialize()` (or the `startRun` start lambda), not constructors.
 - `addRequirements()` in every command class; track `currentMode`.
 - Build (`./gradlew build`) before saying something is done; test in sim when behavior changed.
@@ -251,6 +244,7 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Devcontainer startup fixes](claude-docs/2026-12-07-devcontainer-wpilib-java-mcp.md) - WPILib extension from GitHub, Gradle import JDK 17, MCP Python venv
 - [postAttach exit 127 fix](claude-docs/2026-12-07-fix-wpilib-extension-postattach.md) - WPILib extension script uses `code-server`, not the image's `code` stub
 - [Deploy gate](claude-docs/2026-12-07-deploy-gate.md) - Records the deployed commit and flags deploys not on `origin/main`
+- [SystemCore upgrade checklist](claude-docs/systemcore-upgrade-checklist.md) - what 2027 changes in our code, what is already done (`Dash`), order of operations
 - [Workflow skills and agents](claude-docs/2026-12-07-workflow-skills-and-agents.md) - `/tune`, `/auto`, `/sim-test`, `/pit-check`, `/match-debug`, `frc-reviewer`, `sim-verifier`, `tools/wpilog.py`
 - [Kickoff skills](claude-docs/2026-12-07-kickoff-skills.md) - `/game-analysis`, `/rule-check`, `/field-setup`, `game/` folder and manual-to-text script
 - [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes

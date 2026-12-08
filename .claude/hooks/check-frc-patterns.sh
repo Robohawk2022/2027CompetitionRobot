@@ -18,6 +18,11 @@ fi
 
 warnings=""
 
+# SmartDashboard is removed in WPILib 2027; everything publishes through util/Dash.java
+if [[ ! "$file_path" =~ /util/Dash\.java$ ]] && grep -q "SmartDashboard\.\|SendableBuilder" "$file_path"; then
+    warnings+="⚠ Direct SmartDashboard/SendableBuilder use - publish through frc.robot.util.Dash (removed in WPILib 2027)\n"
+fi
+
 # Check for Subsystem files
 if [[ "$file_path" =~ Subsystem\.java$ ]]; then
 

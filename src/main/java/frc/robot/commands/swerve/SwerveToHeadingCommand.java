@@ -6,13 +6,13 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.State;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import frc.robot.util.Trapezoid;
 import frc.robot.util.Util;
 
 import static frc.robot.Config.SwerveAuto.*;
+import frc.robot.util.Dash;
 
 /**
  * Command that rotates the swerve drive to face a target heading. Uses a
@@ -56,19 +56,19 @@ public class SwerveToHeadingCommand extends Command {
         addRequirements(swerve);
 
         if (verboseLogging) {
-            SmartDashboard.putData("SwerveToHeadingCommand", builder -> {
-                builder.addBooleanProperty("Running?", this::isScheduled, null);
+            Dash.putData("SwerveToHeadingCommand", builder -> {
+                builder.addBoolean("Running?", this::isScheduled);
 
                 // Heading* groups together: Current, Desired, Error, Goal, Start
-                builder.addDoubleProperty("HeadingStart", () -> headingStartDeg, null);
-                builder.addDoubleProperty("HeadingGoal", () -> headingGoalDeg, null);
-                builder.addDoubleProperty("HeadingCurrent", () -> headingCurrentDeg, null);
-                builder.addDoubleProperty("HeadingDesired", () -> headingDesiredDeg, null);
-                builder.addDoubleProperty("HeadingError", () -> headingErrorDeg, null);
+                builder.addDouble("HeadingStart", () -> headingStartDeg);
+                builder.addDouble("HeadingGoal", () -> headingGoalDeg);
+                builder.addDouble("HeadingCurrent", () -> headingCurrentDeg);
+                builder.addDouble("HeadingDesired", () -> headingDesiredDeg);
+                builder.addDouble("HeadingError", () -> headingErrorDeg);
 
                 // Velocity* groups together: Desired, Feedback
-                builder.addDoubleProperty("VelocityDesired", () -> velocityDesiredDeg, null);
-                builder.addDoubleProperty("VelocityFeedback", () -> feedbackDps, null);
+                builder.addDouble("VelocityDesired", () -> velocityDesiredDeg);
+                builder.addDouble("VelocityFeedback", () -> feedbackDps);
             });
         }
     }

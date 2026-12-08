@@ -2,7 +2,6 @@ package frc.robot.util;
 
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -61,7 +60,7 @@ public class DigitBoardProgramPicker implements Supplier<String> {
                 }
             }
 
-            SmartDashboard.putData(name, chooser);
+            Dash.putSendable(name, chooser);
 
         }
 

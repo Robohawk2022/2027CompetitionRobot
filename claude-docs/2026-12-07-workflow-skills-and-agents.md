@@ -44,7 +44,7 @@ Added the build-season and competition workflow skills and two read-only agents,
 
 ## Findings worth a follow-up
 
-- **`PowerLog.start()` / `PowerLog.update()` are commented out in `Robot.java`.** Battery, brownout,
+- **(Fixed in PR #11, 2026-12-07.) `PowerLog.start()` / `PowerLog.update()` were commented out in `Robot.java`.** Battery, brownout,
   and CAN history are therefore not in the wpilog, which weakens `/match-debug` (and `/pit-check` flags it).
   Left as is: the reason isn't recorded (possibly API differences on the new controller). Decide
   at the SystemCore upgrade.

@@ -4,13 +4,13 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.wpilibj.TimedRobot;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.GameController;
 import frc.robot.subsystems.limelight.LimelightSubsystem;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import frc.robot.subsystems.swerve.TunerConstants;
+import frc.robot.util.Dash;
 
 /**
  * Standalone test program for the swerve drive subsystem.
@@ -84,34 +84,30 @@ public class SwerveTestbot extends TimedRobot {
         controller.rightBumper()
                 .onTrue(limelight.resetPoseFromVisionCommand());
 
-    }
-
-    @Override
-    public void robotInit() {
         System.out.println(">>> SwerveTestbot starting...");
         System.out.println(">>> Button bindings configured - press A, B, X, Y, Start, Back, etc.");
 
         // debug controller inputs
-        SmartDashboard.putData("Controller", builder -> {
-            builder.addBooleanProperty("LeftBumper", () -> controller.getHID().getRawButton(5), null);
-            builder.addBooleanProperty("RightBumper", () -> controller.getHID().getRawButton(6), null);
-            builder.addDoubleProperty("LeftX", controller::getLeftX, null);
-            builder.addDoubleProperty("LeftY", controller::getLeftY, null);
-            builder.addDoubleProperty("RightX", controller::getRightX, null);
-            builder.addDoubleProperty("LeftTrigger", controller::getLeftTriggerAxis, null);
-            builder.addDoubleProperty("RightTrigger", controller::getRightTriggerAxis, null);
+        Dash.putData("Controller", builder -> {
+            builder.addBoolean("LeftBumper", () -> controller.getHID().getRawButton(5));
+            builder.addBoolean("RightBumper", () -> controller.getHID().getRawButton(6));
+            builder.addDouble("LeftX", controller::getLeftX);
+            builder.addDouble("LeftY", controller::getLeftY);
+            builder.addDouble("RightX", controller::getRightX);
+            builder.addDouble("LeftTrigger", controller::getLeftTriggerAxis);
+            builder.addDouble("RightTrigger", controller::getRightTriggerAxis);
         });
 
         // debug CTRE pose data directly
-        SmartDashboard.putData("CTRE_Pose", builder -> {
-            builder.addDoubleProperty("X_meters", () -> swerve.getPose().getX(), null);
-            builder.addDoubleProperty("Y_meters", () -> swerve.getPose().getY(), null);
-            builder.addDoubleProperty("X_feet", () -> swerve.getPose().getX() * 3.28084, null);
-            builder.addDoubleProperty("Y_feet", () -> swerve.getPose().getY() * 3.28084, null);
-            builder.addDoubleProperty("Heading_deg", () -> swerve.getHeading().getDegrees(), null);
-            builder.addDoubleProperty("Speeds_vx", () -> swerve.getCurrentSpeeds().vxMetersPerSecond, null);
-            builder.addDoubleProperty("Speeds_vy", () -> swerve.getCurrentSpeeds().vyMetersPerSecond, null);
-            builder.addDoubleProperty("Speeds_omega", () -> Math.toDegrees(swerve.getCurrentSpeeds().omegaRadiansPerSecond), null);
+        Dash.putData("CTRE_Pose", builder -> {
+            builder.addDouble("X_meters", () -> swerve.getPose().getX());
+            builder.addDouble("Y_meters", () -> swerve.getPose().getY());
+            builder.addDouble("X_feet", () -> swerve.getPose().getX() * 3.28084);
+            builder.addDouble("Y_feet", () -> swerve.getPose().getY() * 3.28084);
+            builder.addDouble("Heading_deg", () -> swerve.getHeading().getDegrees());
+            builder.addDouble("Speeds_vx", () -> swerve.getCurrentSpeeds().vxMetersPerSecond);
+            builder.addDouble("Speeds_vy", () -> swerve.getCurrentSpeeds().vyMetersPerSecond);
+            builder.addDouble("Speeds_omega", () -> Math.toDegrees(swerve.getCurrentSpeeds().omegaRadiansPerSecond));
         });
     }
 

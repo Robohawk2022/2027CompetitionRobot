@@ -27,23 +27,27 @@ OmegaDesired, OmegaFeedback
 
 ### Dashboard Code Pattern
 
+**Publish only through `frc.robot.util.Dash`** (`Dash.putData`, `putNumber`, `putString`, `putBoolean`, `putSendable`). It is the one
+class that talks to WPILib's dashboard API, which 2027 removes (SmartDashboard/Sendable); never call `SmartDashboard` directly.
+Need a new kind of value? Add it to `Dash.Builder`, not to a subsystem.
+
 ```java
-SmartDashboard.putData(getName(), builder -> {
+Dash.putData(getName(), builder -> {
     // Always include mode and key state
-    builder.addStringProperty("Mode", () -> currentMode, null);
-    builder.addBooleanProperty("AtGoal?", this::atGoal, null);
+    builder.addString("Mode", () -> currentMode);
+    builder.addBoolean("AtGoal?", this::atGoal);
 
     // Category prefix groups related values together alphabetically
-    builder.addDoubleProperty("AngleCurrent", () -> currentAngle, null);
-    builder.addDoubleProperty("AngleDesired", () -> desiredAngle, null);
-    builder.addDoubleProperty("AngleError", () -> error, null);
-    builder.addDoubleProperty("AngleGoal", () -> targetAngle, null);
+    builder.addDouble("AngleCurrent", () -> currentAngle);
+    builder.addDouble("AngleDesired", () -> desiredAngle);
+    builder.addDouble("AngleError", () -> error);
+    builder.addDouble("AngleGoal", () -> targetAngle);
 
     // Gate verbose logging
     if (verboseLogging) {
-        builder.addDoubleProperty("Amps", hardware::getMotorAmps, null);
-        builder.addDoubleProperty("VoltsFeedback", () -> latestFeedback, null);
-        builder.addDoubleProperty("VoltsFeedforward", () -> latestFeedforward, null);
+        builder.addDouble("Amps", hardware::getMotorAmps);
+        builder.addDouble("VoltsFeedback", () -> latestFeedback);
+        builder.addDouble("VoltsFeedforward", () -> latestFeedforward);
     }
 });
 ```

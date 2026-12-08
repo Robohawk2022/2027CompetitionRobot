@@ -3,7 +3,6 @@ package frc.robot.util;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.XboxController;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Subsystem;
@@ -369,15 +368,15 @@ public class CommandLogger {
      * Setup SmartDashboard telemetry.
      */
     private static void setupTelemetry() {
-        SmartDashboard.putData("CommandLogger", builder -> {
-            builder.addIntegerProperty("ActiveCount",
-                    activeCommands::size, null);
-            builder.addStringProperty("ActiveCommands",
-                    () -> String.join(", ", activeCommands), null);
-            builder.addIntegerProperty("TotalRun",
-                    () -> totalCommandsRun, null);
-            builder.addBooleanProperty("Enabled",
-                    CommandLogger::isLoggingEnabled, null);
+        Dash.putData("CommandLogger", builder -> {
+            builder.addInteger("ActiveCount",
+                    activeCommands::size);
+            builder.addString("ActiveCommands",
+                    () -> String.join(", ", activeCommands));
+            builder.addInteger("TotalRun",
+                    () -> totalCommandsRun);
+            builder.addBoolean("Enabled",
+                    CommandLogger::isLoggingEnabled);
         });
     }
 }

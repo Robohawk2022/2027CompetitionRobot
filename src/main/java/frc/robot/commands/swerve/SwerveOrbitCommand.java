@@ -6,7 +6,6 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.GameController;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
@@ -15,6 +14,7 @@ import frc.robot.util.TeleopInput.TurboSniperMode;
 import frc.robot.util.Util;
 
 import static frc.robot.Config.SwerveTeleop.*;
+import frc.robot.util.Dash;
 
 /**
  * Orbit drive command that orbits around a specified center point.
@@ -55,16 +55,16 @@ public class SwerveOrbitCommand extends Command {
 
         addRequirements(swerve);
 
-        SmartDashboard.putData("SwerveOrbitCommand", builder -> {
-            builder.addBooleanProperty("Running?", this::isScheduled, null);
-            builder.addStringProperty("Mode", () -> Objects.toString(TeleopInput.getMode(controller)), null);
+        Dash.putData("SwerveOrbitCommand", builder -> {
+            builder.addBoolean("Running?", this::isScheduled);
+            builder.addString("Mode", () -> Objects.toString(TeleopInput.getMode(controller)));
             if (verboseLogging) {
-                builder.addDoubleProperty("Distance", () -> distance, null);
-                builder.addDoubleProperty("CenterX", () -> Units.metersToInches(center.getX()), null);
-                builder.addDoubleProperty("CenterY", () -> Units.metersToInches(center.getY()), null);
-                builder.addDoubleProperty("TangentialSpeed", () -> tangentialSpeed, null);
-                builder.addDoubleProperty("RadialSpeed", () -> radialSpeed, null);
-                builder.addDoubleProperty("RotationSpeed", () -> rotationSpeed, null);
+                builder.addDouble("Distance", () -> distance);
+                builder.addDouble("CenterX", () -> Units.metersToInches(center.getX()));
+                builder.addDouble("CenterY", () -> Units.metersToInches(center.getY()));
+                builder.addDouble("TangentialSpeed", () -> tangentialSpeed);
+                builder.addDouble("RadialSpeed", () -> radialSpeed);
+                builder.addDouble("RotationSpeed", () -> rotationSpeed);
             }
         });
     }

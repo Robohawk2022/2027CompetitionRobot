@@ -8,13 +8,13 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.State;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import frc.robot.util.Trapezoid;
 import frc.robot.util.Util;
 
 import static frc.robot.Config.SwerveAuto.*;
+import frc.robot.util.Dash;
 
 /**
  * Command that drives the swerve to a target pose along a straight line. Uses
@@ -78,29 +78,29 @@ public class SwerveToPoseCommand extends Command {
         addRequirements(swerve);
 
         if (verboseLogging) {
-            SmartDashboard.putData("SwerveToPoseCommand", builder -> {
+            Dash.putData("SwerveToPoseCommand", builder -> {
 
-                builder.addBooleanProperty("Running?", this::isScheduled, null);
+                builder.addBoolean("Running?", this::isScheduled);
 
                 // Distance* groups together: Current, Desired, Error, Goal
-                builder.addDoubleProperty("DistanceCurrent", () -> distanceCurrentFeet, null);
-                builder.addDoubleProperty("DistanceDesired", () -> distanceDesiredFeet, null);
-                builder.addDoubleProperty("DistanceError", () -> distanceErrorFeet, null);
-                builder.addDoubleProperty("DistanceGoal", () -> distanceGoalFeet, null);
+                builder.addDouble("DistanceCurrent", () -> distanceCurrentFeet);
+                builder.addDouble("DistanceDesired", () -> distanceDesiredFeet);
+                builder.addDouble("DistanceError", () -> distanceErrorFeet);
+                builder.addDouble("DistanceGoal", () -> distanceGoalFeet);
 
                 // Heading* groups together: Current, Desired, Error, Goal
-                builder.addDoubleProperty("HeadingCurrent", () -> headingCurrentDeg, null);
-                builder.addDoubleProperty("HeadingDesired", () -> headingDesiredDeg, null);
-                builder.addDoubleProperty("HeadingError", () -> headingErrorDeg, null);
-                builder.addDoubleProperty("HeadingGoal", () -> headingGoalDeg, null);
+                builder.addDouble("HeadingCurrent", () -> headingCurrentDeg);
+                builder.addDouble("HeadingDesired", () -> headingDesiredDeg);
+                builder.addDouble("HeadingError", () -> headingErrorDeg);
+                builder.addDouble("HeadingGoal", () -> headingGoalDeg);
 
                 // Velocity* groups together (translation): Desired, Feedback
-                builder.addDoubleProperty("VelocityDesired", () -> velocityDesiredFps, null);
-                builder.addDoubleProperty("VelocityFeedback", () -> distanceFeedbackFps, null);
+                builder.addDouble("VelocityDesired", () -> velocityDesiredFps);
+                builder.addDouble("VelocityFeedback", () -> distanceFeedbackFps);
 
                 // Omega* groups together (rotation): Desired, Feedback
-                builder.addDoubleProperty("OmegaDesired", () -> omegaDesiredDps, null);
-                builder.addDoubleProperty("OmegaFeedback", () -> headingFeedbackDps, null);
+                builder.addDouble("OmegaDesired", () -> omegaDesiredDps);
+                builder.addDouble("OmegaFeedback", () -> headingFeedbackDps);
             });
         }
     }

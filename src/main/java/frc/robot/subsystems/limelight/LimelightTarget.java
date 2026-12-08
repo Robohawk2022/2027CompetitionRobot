@@ -1,8 +1,8 @@
 package frc.robot.subsystems.limelight;
 
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.util.sendable.SendableBuilder;
 import frc.robot.util.Field;
+import frc.robot.util.Dash;
 
 /**
  * Represents information about the current in-view target for the Limelight
@@ -17,11 +17,11 @@ public class LimelightTarget {
     Pose2d tagPose = null;
     boolean valid = false;
 
-    public void addToDashboard(SendableBuilder builder) {
-        builder.addDoubleProperty("Targeting/Area", this::getArea, null);
-        builder.addDoubleProperty("Targeting/HorizontalOffset", this::getHorizontalOffset, null);
-        builder.addDoubleProperty("Targeting/VerticalOffset", this::getVerticalOffset, null);
-        builder.addIntegerProperty("Targeting/DetectedTagId", this::getTagId, null);
+    public void addToDashboard(Dash.Builder builder) {
+        builder.addDouble("Targeting/Area", this::getArea);
+        builder.addDouble("Targeting/HorizontalOffset", this::getHorizontalOffset);
+        builder.addDouble("Targeting/VerticalOffset", this::getVerticalOffset);
+        builder.addInteger("Targeting/DetectedTagId", this::getTagId);
     }
 
     /**

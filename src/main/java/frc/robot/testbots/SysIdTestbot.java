@@ -6,7 +6,6 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StructPublisher;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
@@ -14,6 +13,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.GameController;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.TunerConstants;
+import frc.robot.util.Dash;
 
 /**
  * Standalone testbot for System Identification (SysId) of swerve drive motors.
@@ -62,8 +62,7 @@ public class SysIdTestbot extends TimedRobot {
     // AdvantageScope pose publisher
     private StructPublisher<Pose2d> posePublisher;
 
-    @Override
-    public void robotInit() {
+    public SysIdTestbot() {
         System.out.println(">>> SysIdTestbot starting...");
         System.out.println(">>> WARNING: SysId requires REAL HARDWARE for useful data!");
         System.out.println(">>> Run on a flat surface with ample space for robot movement.");
@@ -73,7 +72,7 @@ public class SysIdTestbot extends TimedRobot {
         controller = new GameController(0);
 
         // publish field2d to dashboard
-        SmartDashboard.putData("Field", field2d);
+        Dash.putSendable("Field", field2d);
 
         // create AdvantageScope-compatible pose publisher
         posePublisher = NetworkTableInstance.getDefault()
@@ -108,24 +107,24 @@ public class SysIdTestbot extends TimedRobot {
         })));
 
         // dashboard telemetry - SysId status
-        SmartDashboard.putData("SysId", builder -> {
-            builder.addStringProperty("CurrentTest", () -> currentTest, null);
+        Dash.putData("SysId", builder -> {
+            builder.addString("CurrentTest", () -> currentTest);
         });
 
         // dashboard telemetry - button tracking
-        SmartDashboard.putData("ButtonLog", builder -> {
-            builder.addStringProperty("Last", () -> lastButton, null);
-            builder.addStringProperty("Previous", () -> previousButton, null);
+        Dash.putData("ButtonLog", builder -> {
+            builder.addString("Last", () -> lastButton);
+            builder.addString("Previous", () -> previousButton);
         });
 
         // dashboard telemetry - controller inputs
-        SmartDashboard.putData("Controller", builder -> {
-            builder.addBooleanProperty("A", () -> controller.a().getAsBoolean(), null);
-            builder.addBooleanProperty("B", () -> controller.b().getAsBoolean(), null);
-            builder.addBooleanProperty("X", () -> controller.x().getAsBoolean(), null);
-            builder.addBooleanProperty("Y", () -> controller.y().getAsBoolean(), null);
-            builder.addBooleanProperty("Start", () -> controller.start().getAsBoolean(), null);
-            builder.addBooleanProperty("Back", () -> controller.back().getAsBoolean(), null);
+        Dash.putData("Controller", builder -> {
+            builder.addBoolean("A", () -> controller.a().getAsBoolean());
+            builder.addBoolean("B", () -> controller.b().getAsBoolean());
+            builder.addBoolean("X", () -> controller.x().getAsBoolean());
+            builder.addBoolean("Y", () -> controller.y().getAsBoolean());
+            builder.addBoolean("Start", () -> controller.start().getAsBoolean());
+            builder.addBoolean("Back", () -> controller.back().getAsBoolean());
         });
 
         System.out.println(">>> SysIdTestbot initialized");
@@ -203,11 +202,11 @@ public class SysIdTestbot extends TimedRobot {
         // publish pose for AdvantageScope
         posePublisher.set(currentPose);
 
-        // publish pose to SmartDashboard
-        SmartDashboard.putNumber("Swerve/Pose X (ft)", Units.metersToFeet(currentPose.getX()));
-        SmartDashboard.putNumber("Swerve/Pose Y (ft)", Units.metersToFeet(currentPose.getY()));
-        SmartDashboard.putNumber("Swerve/Pose Heading (deg)", currentPose.getRotation().getDegrees());
-        SmartDashboard.putString("Swerve/Test", currentTest);
+        // publish pose to the dashboard
+        Dash.putNumber("Swerve/Pose X (ft)", Units.metersToFeet(currentPose.getX()));
+        Dash.putNumber("Swerve/Pose Y (ft)", Units.metersToFeet(currentPose.getY()));
+        Dash.putNumber("Swerve/Pose Heading (deg)", currentPose.getRotation().getDegrees());
+        Dash.putString("Swerve/Test", currentTest);
     }
 
     @Override

@@ -8,7 +8,6 @@ import java.util.Properties;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 /**
  * <p>Reports which commit is running on the robot, read from the
@@ -29,8 +28,8 @@ public final class DeployInfo {
     /** Reads the deploy info file and publishes it; never throws, so it can't stop the robot from starting */
     public static void report() {
         if (RobotBase.isSimulation()) {
-            SmartDashboard.putString("DeployInfo/Commit", "simulation");
-            SmartDashboard.putBoolean("DeployInfo/PitDeploy?", false);
+            Dash.putString("DeployInfo/Commit", "simulation");
+            Dash.putBoolean("DeployInfo/PitDeploy?", false);
             return;
         }
 
@@ -76,10 +75,10 @@ public final class DeployInfo {
     }
 
     private static void publish(String commit, String branch, String deployedBy, String deployedAt, boolean pit) {
-        SmartDashboard.putString("DeployInfo/Commit", commit);
-        SmartDashboard.putString("DeployInfo/Branch", branch);
-        SmartDashboard.putString("DeployInfo/DeployedBy", deployedBy);
-        SmartDashboard.putString("DeployInfo/DeployedAt", deployedAt);
-        SmartDashboard.putBoolean("DeployInfo/PitDeploy?", pit);
+        Dash.putString("DeployInfo/Commit", commit);
+        Dash.putString("DeployInfo/Branch", branch);
+        Dash.putString("DeployInfo/DeployedBy", deployedBy);
+        Dash.putString("DeployInfo/DeployedAt", deployedAt);
+        Dash.putBoolean("DeployInfo/PitDeploy?", pit);
     }
 }

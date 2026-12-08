@@ -15,7 +15,6 @@ import edu.wpi.first.networktables.DoublePublisher;
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.util.Field;
 import frc.robot.util.Util;
 
@@ -25,6 +24,7 @@ import java.util.List;
 import java.util.Random;
 
 import static frc.robot.Config.Limelight.limelightName;
+import frc.robot.util.Dash;
 
 /**
  * Simulates a Limelight camera for AprilTag detection. This class simulates
@@ -178,11 +178,11 @@ public class LimelightSim {
         frameCount++;
         double now = Timer.getFPGATimestamp();
         if (now - lastUpdateTime > 1.0) {
-            SmartDashboard.putNumber("LimelightHardwareSim/FPS", frameCount / (now - lastUpdateTime));
+            Dash.putNumber("LimelightHardwareSim/FPS", frameCount / (now - lastUpdateTime));
             frameCount = 0;
             lastUpdateTime = now;
         }
-        SmartDashboard.putNumber("LimelightHardwareSim/TagCount", visibleTags.size());
+        Dash.putNumber("LimelightHardwareSim/TagCount", visibleTags.size());
     }
 
     /**
@@ -455,6 +455,6 @@ public class LimelightSim {
         botposePublisher.set(emptyPose);
         botposeOrbPublisher.set(emptyPose);
 
-        SmartDashboard.putNumber("LimelightHardwareSim/TagCount", 0);
+        Dash.putNumber("LimelightHardwareSim/TagCount", 0);
     }
 }

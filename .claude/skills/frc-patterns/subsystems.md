@@ -43,11 +43,11 @@ public class XxxSubsystem extends SubsystemBase {
         this.currentMode = "idle";
 
         // Dashboard publishing
-        SmartDashboard.putData(getName(), builder -> {
-            builder.addStringProperty("Mode", () -> currentMode, null);
-            builder.addDoubleProperty("ValueCurrent", () -> currentValue, null);
+        Dash.putData(getName(), builder -> {
+            builder.addString("Mode", () -> currentMode);
+            builder.addDouble("ValueCurrent", () -> currentValue);
             if (verboseLogging) {
-                builder.addDoubleProperty("Amps", hardware::getMotorAmps, null);
+                builder.addDouble("Amps", hardware::getMotorAmps);
             }
         });
     }
@@ -143,7 +143,7 @@ public class XxxHardwareSim implements XxxHardware {
     private DoubleConsumer createWidget() {
         Mechanism2d mech = new Mechanism2d(4, 4);
         // ... configure visualization
-        SmartDashboard.putData("XxxHardwareSim", mech);
+        Dash.putSendable("XxxHardwareSim", mech);
         return value -> { /* update widget */ };
     }
 
