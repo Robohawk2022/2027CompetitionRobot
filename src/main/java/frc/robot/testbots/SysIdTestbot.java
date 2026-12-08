@@ -202,7 +202,7 @@ public class SysIdTestbot extends TimedRobot {
         // publish pose for AdvantageScope
         posePublisher.set(currentPose);
 
-        // publish pose to SmartDashboard
+        // publish pose to the dashboard
         Dash.putNumber("Swerve/Pose X (ft)", Units.metersToFeet(currentPose.getX()));
         Dash.putNumber("Swerve/Pose Y (ft)", Units.metersToFeet(currentPose.getY()));
         Dash.putNumber("Swerve/Pose Heading (deg)", currentPose.getRotation().getDegrees());

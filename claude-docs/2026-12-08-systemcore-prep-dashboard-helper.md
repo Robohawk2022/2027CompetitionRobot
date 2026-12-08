@@ -30,6 +30,14 @@ All dashboard publishing now goes through one class, so the 2027 port is a rewri
 - `SendableChooser` in `DigitBoardProgramPicker` and `Field2d` in `SysIdTestbot` (no `Dash` equivalent yet; the
   DigitBoard likely does not fit SystemCore anyway).
 
+## Review
+
+`frc-reviewer` (first real use) found no regressions in the rewrite or the testbot constructors. It found five errors
+in the checklist (Preferences are used in `Util` and `RobotContainer`, not `Config`; 15 call sites, not 16; 19 angle-getter
+uses, not 18; the deploy gate matches task names by substring so a rename may be unnecessary; the `Util` NetworkTables prefix
+was missing). All were verified against the code and fixed. Not fixed (pre-existing, out of scope): `LimelightResults`
+publishes `Results/ErrNoTags` from the `noEstimate` counter, which looks like a copy-paste bug.
+
 ## Testing Done
 
 - [x] `./gradlew build` (compiles, unit tests) - passed

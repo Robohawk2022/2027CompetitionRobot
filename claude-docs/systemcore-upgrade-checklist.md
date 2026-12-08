@@ -9,10 +9,11 @@ and fix this file where they differ. Vendor libraries (CTRE, REV, PathPlanner, L
 
 - [x] **All dashboard publishing goes through `frc.robot.util.Dash`.** SmartDashboard, Sendable and SendableChooser are
       removed in 2027 (replaced by Telemetry/Tunables APIs and a `Selectable` chooser). The 2027 port is a rewrite of
-      `Dash.java`'s `Adapter`, not of 16 files. The pattern hook warns on direct `SmartDashboard` use.
+      `Dash.java`'s `Adapter`, not of the 15 files that publish. The pattern hook warns on direct `SmartDashboard` use.
       Left on purpose: `SendableChooser` in `DigitBoardProgramPicker` and `Field2d` in `SysIdTestbot`.
 - [x] Testbots use constructors, not `robotInit()` (removed in 2027).
-- [x] Preferences are only touched in `Util.java` / `Config.java` (the package moved).
+- [ ] `Preferences` (the package moves in 2027) is used in only two places: `Util.pref(...)` and `Preferences.removeAll()` in
+      `RobotContainer`. Nothing to do now; fix both imports at upgrade time.
 
 ## What changes, and where it hits us
 
@@ -20,7 +21,7 @@ and fix this file where they differ. Vendor libraries (CTRE, REV, PathPlanner, L
 |---|---|---|
 | Java 25, Gradle 9.4.1 (we are on Java 17) | `build.gradle`; **`.devcontainer/devcontainer.json` (image, `java.import.gradle.java.home`), `.devcontainer/verify.sh` (`EXPECTED_JAVA_MAJOR`), `.github/workflows/build.yml` (JDK 17)** | The importer fixes `build.gradle` only. Update the other three by hand; check a Java 25 devcontainer image exists |
 | `edu.wpi.first` → `org.wpilib` (new subpackages) | 33 files | VS Code importer; then fix leftovers; update examples in `.claude/skills/frc-patterns/` and hooks |
-| `Preferences` moved packages | `Util.java`, `Config.java` | one-line import fix |
+| `Preferences` moved packages | `Util.java`, `RobotContainer.java` (`Config.java` only mentions it in Javadoc) | import fix in both |
 | `MathUtil.clamp` → `Math.clamp` | `Util.clampVolts`, `Util.applyClamp`, `TeleopInput` | replace |
 | `robotInit()` removed; "Test" mode renamed "Utility" | `Robot.testInit/testPeriodic` | rename; Utility mode is also where `SysIdTestbot`-style work lives |
 | Clock renamed (FPGA → monotonic); `RobotController.getTime` now integer **nanoseconds** | `Timer.getFPGATimestamp()` in `CommandLogger`, `LimelightSubsystem`, `LimelightSim` | check the replacement name and the units; seconds-based `Timer` use should be unaffected |
@@ -32,9 +33,10 @@ and fix this file where they differ. Vendor libraries (CTRE, REV, PathPlanner, L
 | NetworkTables 3 removed | MCP server uses NT4 | recheck `pyntcore` version and the HALSim WebSocket port (3300) after the upgrade |
 | Shuffleboard, SmartDashboard tools removed; Elastic/AdvantageScope kept | we use Elastic | none |
 | PathPlanner lagging on 2027 | vendordep present, **no Java imports** | do not use it for 2027 unless it is ready; `/auto` defaults to drive-to-pose |
-| `Rotation2d.getDegrees()/getRadians()` now return wrapped angles; `Translation2d.getAngle()` optional; `Pose2d.exp(Twist)` → `plus(Twist.exp())`; `MathUtil.interpolate` → `lerp` | not found in our code (checked `exp(` and `getAngle()`); `getDegrees()`/`getRadians()` appear 18 times in 9 files, mostly `SwerveToHeadingCommand` and `SwerveToPoseCommand`: re-read any heading math that assumed an unwrapped angle | review during the upgrade |
+| `Rotation2d.getDegrees()/getRadians()` now return wrapped angles; `Translation2d.getAngle()` optional; `Pose2d.exp(Twist)` → `plus(Twist.exp())`; `MathUtil.interpolate` → `lerp` | not found in our code (checked `exp(` and `getAngle()`); `getDegrees()`/`getRadians()` appear 19 times in 9 files, mostly `SwerveToHeadingCommand` and `SwerveToPoseCommand`: re-read any heading math that assumed an unwrapped angle | review during the upgrade |
 | Gamepad classes changed (face buttons renamed `faceUp/Down/Left/Right`) | `GameController` wraps controllers | check its base class after the upgrade |
-| `gradle/deploy-gate.gradle` hooks the roboRIO deploy tasks | `deployfrcStaticFileDeployroborio` and the Standalone variant | rename to the SystemCore tasks; re-test `./gradlew writeDeployInfo` and a dry-run deploy |
+| `gradle/deploy-gate.gradle` hooks deploy tasks | it matches any task whose name starts with `deploy` and contains `frcStaticFileDeploy`, so a SystemCore task may still match | after the upgrade run `./gradlew tasks --all`, confirm the SystemCore static-file deploy task name matches, and re-test `./gradlew writeDeployInfo` plus a dry-run deploy; its comments still say "roboRIO" |
+| `Util.poseLoggingPrefix` is the literal NetworkTables path `"SmartDashboard/SwervePoses/"` | `Util.java` (publishes poses straight to NT, bypassing `Dash`) | it is only a table name, so it keeps working, but dashboard layouts and AdvantageScope views depend on it; decide whether to rename it |
 
 ## Order of operations at upgrade time
 
