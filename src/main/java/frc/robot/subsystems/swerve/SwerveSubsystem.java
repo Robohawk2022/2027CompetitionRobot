@@ -17,7 +17,6 @@ import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.GameController;
@@ -25,6 +24,7 @@ import frc.robot.commands.swerve.SwerveTeleopCommand;
 import frc.robot.commands.swerve.SwerveToHeadingCommand;
 import frc.robot.commands.swerve.SwerveToPoseCommand;
 import frc.robot.util.Util;
+import frc.robot.util.Dash;
 
 /**
  * Swerve drive subsystem wrapping CTRE's CommandSwerveDrivetrain.
@@ -83,12 +83,12 @@ public class SwerveSubsystem extends SubsystemBase {
         }
 
         // dashboard telemetry
-        SmartDashboard.putData(getName(), builder -> {
+        Dash.putData(getName(), builder -> {
 
-            builder.addStringProperty("Mode", () -> currentMode, null);
-            builder.addBooleanProperty("WheelsLocked?", () -> wheelsLocked, null);
-            builder.addIntegerProperty("ResetCount", () -> resetCount, null);
-            builder.addBooleanProperty("ResetOdometry", () -> false, (value) -> {
+            builder.addString("Mode", () -> currentMode);
+            builder.addBoolean("WheelsLocked?", () -> wheelsLocked);
+            builder.addInteger("ResetCount", () -> resetCount);
+            builder.addBooleanSettable("ResetOdometry", () -> false, (value) -> {
                 if (value) {
                     Util.log("[swerve] odometry reset requests from dashboard");
                     resetPose(Pose2d.kZero);
@@ -96,16 +96,16 @@ public class SwerveSubsystem extends SubsystemBase {
             });
 
             if (verboseLogging) {
-                builder.addDoubleProperty("PoseX", () -> Units.metersToFeet(getPose().getX()), null);
-                builder.addDoubleProperty("PoseY", () -> Units.metersToFeet(getPose().getY()), null);
-                builder.addDoubleProperty("PoseOmega", () -> getHeading().getDegrees(), null);
-                builder.addDoubleProperty("SpeedOmegaCurrent", () -> Units.radiansToDegrees(getCurrentSpeeds().omegaRadiansPerSecond), null);
-                builder.addDoubleProperty("SpeedOmegaDesired", () -> Units.radiansToDegrees(latestSpeed.omegaRadiansPerSecond), null);
-                builder.addDoubleProperty("SpeedXCurrent", () -> Units.metersToFeet(getCurrentSpeeds().vxMetersPerSecond), null);
-                builder.addDoubleProperty("SpeedXDesired", () -> Units.metersToFeet(latestSpeed.vxMetersPerSecond), null);
-                builder.addDoubleProperty("SpeedYCurrent", () -> Units.metersToFeet(getCurrentSpeeds().vyMetersPerSecond), null);
-                builder.addDoubleProperty("SpeedYDesired", () -> Units.metersToFeet(latestSpeed.vyMetersPerSecond), null);
-                builder.addIntegerProperty("VisionPoseCount", () -> visionPoseCount, null);
+                builder.addDouble("PoseX", () -> Units.metersToFeet(getPose().getX()));
+                builder.addDouble("PoseY", () -> Units.metersToFeet(getPose().getY()));
+                builder.addDouble("PoseOmega", () -> getHeading().getDegrees());
+                builder.addDouble("SpeedOmegaCurrent", () -> Units.radiansToDegrees(getCurrentSpeeds().omegaRadiansPerSecond));
+                builder.addDouble("SpeedOmegaDesired", () -> Units.radiansToDegrees(latestSpeed.omegaRadiansPerSecond));
+                builder.addDouble("SpeedXCurrent", () -> Units.metersToFeet(getCurrentSpeeds().vxMetersPerSecond));
+                builder.addDouble("SpeedXDesired", () -> Units.metersToFeet(latestSpeed.vxMetersPerSecond));
+                builder.addDouble("SpeedYCurrent", () -> Units.metersToFeet(getCurrentSpeeds().vyMetersPerSecond));
+                builder.addDouble("SpeedYDesired", () -> Units.metersToFeet(latestSpeed.vyMetersPerSecond));
+                builder.addInteger("VisionPoseCount", () -> visionPoseCount);
 
                 // per-module drive motor current
                 String[] moduleNames = {"FL", "FR", "BL", "BR"};
@@ -113,12 +113,12 @@ public class SwerveSubsystem extends SubsystemBase {
                     SwerveModule<?, ?, ?> module = drivetrain.getModule(i);
                     TalonFX driveMotor = (TalonFX) module.getDriveMotor();
                     TalonFX steerMotor = (TalonFX) module.getSteerMotor();
-                    builder.addDoubleProperty("DriveAmps/" + moduleNames[i],
-                            () -> driveMotor.getSupplyCurrent().getValueAsDouble(), null);
-                    builder.addDoubleProperty("DriveStatorAmps/" + moduleNames[i],
-                            () -> driveMotor.getStatorCurrent().getValueAsDouble(), null);
-                    builder.addDoubleProperty("SteerAmps/" + moduleNames[i],
-                            () -> steerMotor.getSupplyCurrent().getValueAsDouble(), null);
+                    builder.addDouble("DriveAmps/" + moduleNames[i],
+                            () -> driveMotor.getSupplyCurrent().getValueAsDouble());
+                    builder.addDouble("DriveStatorAmps/" + moduleNames[i],
+                            () -> driveMotor.getStatorCurrent().getValueAsDouble());
+                    builder.addDouble("SteerAmps/" + moduleNames[i],
+                            () -> steerMotor.getSupplyCurrent().getValueAsDouble());
                 }
             }
         });

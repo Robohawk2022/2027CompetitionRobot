@@ -1,6 +1,7 @@
 package frc.robot.subsystems.limelight;
 
-import edu.wpi.first.util.sendable.SendableBuilder;
+import frc.robot.util.Dash;
+
 
 public class LimelightResults {
 
@@ -16,15 +17,15 @@ public class LimelightResults {
     long mediumConfidence;
     boolean validEstimate;
 
-    public void addToDashboard(SendableBuilder builder) {
-        builder.addIntegerProperty("Results/ErrNoEstimate", () -> noEstimate, null);
-        builder.addIntegerProperty("Results/ErrTagNotVisible", () -> tagNotVisible, null);
-        builder.addIntegerProperty("Results/ErrNoTags", () -> noEstimate, null);
-        builder.addIntegerProperty("Results/ErrOutsideField", () -> poseOutsideField, null);
-        builder.addIntegerProperty("Results/ErrTooFar", () -> poseJumpTooBig, null);
-        builder.addIntegerProperty("Results/ConfLow", () -> lowConfidence, null);
-        builder.addIntegerProperty("Results/ConfMed", () -> mediumConfidence, null);
-        builder.addIntegerProperty("Results/ConfHigh", () -> highConfidence, null);
+    public void addToDashboard(Dash.Builder builder) {
+        builder.addInteger("Results/ErrNoEstimate", () -> noEstimate);
+        builder.addInteger("Results/ErrTagNotVisible", () -> tagNotVisible);
+        builder.addInteger("Results/ErrNoTags", () -> noEstimate);
+        builder.addInteger("Results/ErrOutsideField", () -> poseOutsideField);
+        builder.addInteger("Results/ErrTooFar", () -> poseJumpTooBig);
+        builder.addInteger("Results/ConfLow", () -> lowConfidence);
+        builder.addInteger("Results/ConfMed", () -> mediumConfidence);
+        builder.addInteger("Results/ConfHigh", () -> highConfidence);
     }
 
     public void ambiguous() {

@@ -4,7 +4,6 @@ import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.limelight.LimelightHelpers.PoseEstimate;
@@ -19,6 +18,7 @@ import static frc.robot.Config.Limelight.enabled;
 import static frc.robot.Config.Limelight.limelightName;
 import static frc.robot.Config.Limelight.maxPoseJumpFeet;
 import static frc.robot.Config.Limelight.maxYawRate;
+import frc.robot.util.Dash;
 
 /**
  * Subsystem that uses the Limelight to generate pose estimates. Notes:
@@ -85,11 +85,11 @@ public class LimelightSubsystem extends SubsystemBase {
         this.fusedAtLeastOnce = false;
         this.poseAlgorithm = "";
 
-        SmartDashboard.putData("LimelightSubsystem", builder -> {
-            builder.addBooleanProperty("TooFast?", () -> spinningTooFast, null);
-            builder.addBooleanProperty("ResetRecommended?", () -> poseResetRecommended, null);
-            builder.addBooleanProperty("ForceReset?", () -> poseResetRequested, val -> poseResetRequested = val);
-            builder.addStringProperty("PoseAlgorithm", () -> poseAlgorithm, null);
+        Dash.putData("LimelightSubsystem", builder -> {
+            builder.addBoolean("TooFast?", () -> spinningTooFast);
+            builder.addBoolean("ResetRecommended?", () -> poseResetRecommended);
+            builder.addBooleanSettable("ForceReset?", () -> poseResetRequested, val -> poseResetRequested = val);
+            builder.addString("PoseAlgorithm", () -> poseAlgorithm);
             if (verboseLogging) {
                 megaTag1.addToBuilder(builder);
                 megaTag2.addToBuilder(builder);

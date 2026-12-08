@@ -60,10 +60,7 @@ public class VisionSimTestbot extends TimedRobot {
 
         // Y to lock wheels
         controller.y().whileTrue(swerve.lockWheelsCommand());
-    }
 
-    @Override
-    public void robotInit() {
         System.out.println(">>> VisionSimTestbot starting...");
         System.out.println(">>> Vision simulation initialized");
         System.out.println(">>> Drive around to test tag detection");

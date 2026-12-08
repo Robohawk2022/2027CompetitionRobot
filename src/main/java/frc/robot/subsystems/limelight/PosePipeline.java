@@ -5,7 +5,6 @@ import edu.wpi.first.math.Vector;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.util.sendable.SendableBuilder;
 import frc.robot.subsystems.limelight.LimelightHelpers.PoseEstimate;
 import frc.robot.subsystems.limelight.LimelightHelpers.RawFiducial;
 import frc.robot.util.Field;
@@ -14,6 +13,7 @@ import frc.robot.util.Util;
 import java.util.Objects;
 
 import static frc.robot.Config.Limelight.closeRange;
+import frc.robot.util.Dash;
 
 /**
  * Wraps a Limelight algorithm in a "pipeline" that will grab the most
@@ -80,27 +80,27 @@ public class PosePipeline {
         this.tagPoseKey = algorithm.name()+"-TagPose";
     }
 
-    public void addToBuilder(SendableBuilder builder) {
+    public void addToBuilder(Dash.Builder builder) {
 
         // high-level status indicators
-        builder.addBooleanProperty(algorithm.name()+"/HasEstimate?", () -> latestEstimate != null, null);
+        builder.addBoolean(algorithm.name()+"/HasEstimate?", () -> latestEstimate != null);
 
         // error counters (some are unique to MegaTag1)
-        builder.addIntegerProperty(algorithm.name()+"/ErrNoEstimate", () -> noEstimate, null);
-        builder.addIntegerProperty(algorithm.name()+"/ErrOutsideField", () -> outsideField, null);
-        builder.addIntegerProperty(algorithm.name()+"/ErrTagObscured", () -> tagObscured, null);
+        builder.addInteger(algorithm.name()+"/ErrNoEstimate", () -> noEstimate);
+        builder.addInteger(algorithm.name()+"/ErrOutsideField", () -> outsideField);
+        builder.addInteger(algorithm.name()+"/ErrTagObscured", () -> tagObscured);
         if (algorithm == Algorithm.MegaTag1) {
-            builder.addIntegerProperty(algorithm.name()+"/ErrAmbiguous", () -> ambiguous, null);
-            builder.addIntegerProperty(algorithm.name()+"/ErrTagTooFar", () -> tagTooFar, null);
+            builder.addInteger(algorithm.name()+"/ErrAmbiguous", () -> ambiguous);
+            builder.addInteger(algorithm.name()+"/ErrTagTooFar", () -> tagTooFar);
         }
 
         // counter for usable estimates by confidence level
         if (algorithm == Algorithm.MegaTag1) {
-            builder.addIntegerProperty(algorithm.name()+"/Ok", () -> lowConfidenceCount, null);
+            builder.addInteger(algorithm.name()+"/Ok", () -> lowConfidenceCount);
         } else {
-            builder.addIntegerProperty(algorithm.name()+"/Ok-1-Low", () -> lowConfidenceCount, null);
-            builder.addIntegerProperty(algorithm.name()+"/Ok-2-Med", () -> mediumConfidenceCount, null);
-            builder.addIntegerProperty(algorithm.name()+"/Ok-3-High", () -> highConfidenceCount, null);
+            builder.addInteger(algorithm.name()+"/Ok-1-Low", () -> lowConfidenceCount);
+            builder.addInteger(algorithm.name()+"/Ok-2-Med", () -> mediumConfidenceCount);
+            builder.addInteger(algorithm.name()+"/Ok-3-High", () -> highConfidenceCount);
         }
     }
 

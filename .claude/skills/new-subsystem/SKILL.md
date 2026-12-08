@@ -50,7 +50,7 @@ Engineering defaults for every mechanism:
 2. `subsystems/xxx/XxxHardware.java`: the interface. Units in method names (`getHeightFeet`,
    `getAngleDegrees`, `getVelocityRpm`), plus `applyVolts`, `getMotorAmps`, brake, and reset/zero.
 3. `subsystems/xxx/XxxHardwareSim.java`: WPILib sim from the table, `Util.DT` updates, a
-   `Mechanism2d` widget published to SmartDashboard. Physical constants as `static final` here.
+   `Mechanism2d` widget published with `Dash.putSendable`. Physical constants as `static final` here.
 4. `subsystems/xxx/XxxHardwareRev.java` or `XxxHardwareCTRE.java`: real motors. Inversion, current
    limits, gear ratio, idle mode as constants. CAN IDs come in through the constructor.
 5. `subsystems/xxx/XxxSubsystem.java`: preset enum, `currentMode`, dashboard builder, `periodic()`

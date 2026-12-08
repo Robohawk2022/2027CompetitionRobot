@@ -4,7 +4,6 @@ import java.util.Objects;
 
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.GameController;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
@@ -13,6 +12,7 @@ import frc.robot.util.TeleopInput.TurboSniperMode;
 import frc.robot.util.Util;
 
 import static frc.robot.Config.SwerveTeleop.*;
+import frc.robot.util.Dash;
 
 /**
  * Teleop drive command for swerve drive that provides:
@@ -66,16 +66,16 @@ public class SwerveTeleopCommand extends Command {
 
         addRequirements(swerve);
 
-        SmartDashboard.putData("SwerveTeleopCommand", builder -> {
-            builder.addBooleanProperty("Running?", this::isScheduled, null);
-            builder.addStringProperty("Mode", () -> Objects.toString(TeleopInput.getMode(controller)), null);
+        Dash.putData("SwerveTeleopCommand", builder -> {
+            builder.addBoolean("Running?", this::isScheduled);
+            builder.addString("Mode", () -> Objects.toString(TeleopInput.getMode(controller)));
             if (verboseLogging) {
-                builder.addDoubleProperty("InputOmega", () -> inputOmega, null);
-                builder.addDoubleProperty("InputX", () -> inputX, null);
-                builder.addDoubleProperty("InputY", () -> inputY, null);
-                builder.addDoubleProperty("SpeedOmega", () -> speedOmega, null);
-                builder.addDoubleProperty("SpeedX", () -> speedX, null);
-                builder.addDoubleProperty("SpeedY", () -> speedY, null);
+                builder.addDouble("InputOmega", () -> inputOmega);
+                builder.addDouble("InputX", () -> inputX);
+                builder.addDouble("InputY", () -> inputY);
+                builder.addDouble("SpeedOmega", () -> speedOmega);
+                builder.addDouble("SpeedX", () -> speedX);
+                builder.addDouble("SpeedY", () -> speedY);
             }
         });
     }
