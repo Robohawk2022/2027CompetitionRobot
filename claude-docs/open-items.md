@@ -75,6 +75,20 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 
 ---
 
+## 4b. Testing (see "Testing Tiers" in `CLAUDE.md`)
+
+- [ ] Backfill tier 1 unit tests before the upgrade branch: `Field`, swerve helper math, vision pose-rejection logic, `Config`/`Dash` seams
+      (only `TrapezoidTest` and `UtilTest` exist today).
+- [ ] CI cost control (matters only if the repo goes private; public repos have unlimited standard-runner minutes): Gradle cache is on;
+      add path filters so docs-only PRs skip the Java build, cancel superseded runs, keep slow tests out of PR CI.
+- [ ] Split tests when the suite passes ~3 minutes: fast JUnit on PRs, slow/long suite nightly or on `main` only.
+- [ ] Decide about a self-hosted runner (free minutes, fast, but never for untrusted fork PRs) if we go private or the suite grows large.
+- [ ] Mechanism first-power checklist template (the controls reviewer already emits one).
+- [ ] Run `/sim-test` on the swerve testbot now that the MCP server is fixed (restart Claude Code first).
+- [ ] Sim-check the dashboard keys after the `verboseLogging` change (PR #17 test plan).
+
+---
+
 ## 5. Known gaps and risks (accepted for now)
 
 - Edit/Write hooks do not cover shell writes (`sed -i`, redirects); run the hooks by hand on shell-written files.

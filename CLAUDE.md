@@ -198,6 +198,22 @@ Details and examples: `frc-patterns` skill.
   (`Implementation`, `Command factories`, `Constants`), switch expressions, `Objects.requireNonNull`
   on constructor params, `is/has/at` boolean prefixes, `current/latest` state prefixes.
 
+## Testing Tiers
+
+Testing is mandatory and must never hold up development. Only the fast tier gates a merge.
+
+| Tier | What | When | Gates merge? |
+|---|---|---|---|
+| 1 | `./gradlew build` + JUnit with fake hardware (homing, NaN, limits, state machines, math) | Every PR, in CI | **Yes** |
+| 2 | Headless sim of a testbot via MCP, pass/fail table (`/sim-test`, `sim-verifier`) | Before opening a PR that changes behavior | Required to open the PR; run locally or by agent, **not in CI** |
+| 3 | First-power checklist on the real robot (inversion, homing direction, stall current, gains) | When hardware exists | **No.** Gates enabling on the robot, not merging |
+
+- Unit tests are JVM-only and fast; no WPILib sim, sleeps or wall-clock timing in tier 1. A flaky test is fixed or quarantined the same day.
+- Code may merge before tier 3 if it is disabled or unwired on the real robot (testbot only, placeholder IDs out of `RobotContainer`).
+- Skipping tier 2 needs a stated reason in the PR ("docs only", "MCP down") and an entry in `claude-docs/open-items.md`.
+- A check that would take more than a day becomes an open item; merge when tier 1 is green.
+- Anything touching driving or a safety limit gets tier 2 before merge, always.
+
 ## Critical Rules
 
 **Must:**
