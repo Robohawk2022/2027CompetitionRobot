@@ -22,7 +22,7 @@ import frc.robot.util.Dash;
 public class SwerveToHeadingCommand extends Command {
 
     /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
+    static final boolean verboseLogging = false;
 
     final SwerveSubsystem swerve;
     final Rotation2d targetHeading;

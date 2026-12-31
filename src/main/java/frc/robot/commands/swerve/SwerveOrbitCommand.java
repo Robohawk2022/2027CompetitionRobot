@@ -29,7 +29,7 @@ import frc.robot.util.Dash;
 public class SwerveOrbitCommand extends Command {
 
     /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
+    static final boolean verboseLogging = false;
 
     private final SwerveSubsystem swerve;
     private final GameController controller;
