@@ -18,7 +18,9 @@ Applied the nine gaps found in the dry run (see `2026-12-08-new-subsystem-dry-ru
 `architecture.md` (soft limits are hardware constants; Config example no longer uses a MaxAngle limit; hardware
 interfaces use degrees/feet), `subsystems.md` (verboseLogging false, `isHomed` gate, NaN fault handling, goal clamped to
 hardware soft limits, interface gains `getMin/MaxLimitDegrees`, NaN-valid note), `debugging.md` (verboseLogging is a local toggle).
-Templates are illustrative snippets, not compiled.
+Added a REV SPARK MAX + NEO `XxxHardwareRev` template to `subsystems.md` (persisted config, reset-safe only in
+constructor, `hasReset` handling). Its REVLib calls were compile-checked in a scratch class (removed); the template itself
+is a snippet. **Unverified on hardware:** that `getWarnings().hasReset` clears after `clearFaults()`.
 
 ## Testing done
 Docs-only change; no Java touched. Not run through a second dry run.
