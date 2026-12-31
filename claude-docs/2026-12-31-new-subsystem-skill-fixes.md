@@ -14,10 +14,15 @@ Applied the nine gaps found in the dry run (see `2026-12-08-new-subsystem-dry-ru
   unit tests for homing/timeout/NaN/disable-during-homing and notes shell-written files bypass the hook.
 - `claude-docs/systemcore-upgrade-checklist.md`: note that `Dash.putSendable` (Mechanism2d) needs a 2027 replacement.
 
+## Follow-up: frc-patterns templates aligned
+`architecture.md` (soft limits are hardware constants; Config example no longer uses a MaxAngle limit; hardware
+interfaces use degrees/feet), `subsystems.md` (verboseLogging false, `isHomed` gate, NaN fault handling, goal clamped to
+hardware soft limits, interface gains `getMin/MaxLimitDegrees`, NaN-valid note), `debugging.md` (verboseLogging is a local toggle).
+Templates are illustrative snippets, not compiled.
+
 ## Testing done
 Docs-only change; no Java touched. Not run through a second dry run.
 
 ## Open issues / notes for next session
-- Gap 1 says soft limits are hardware constants; `frc-patterns` templates may still show them in Config. Check and align.
 - Re-run the skill on a throwaway mechanism to confirm the new steps produce the expected files.
 - Reconnect the frc-networktables MCP server (failed again 2026-12-31).

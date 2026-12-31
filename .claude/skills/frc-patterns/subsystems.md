@@ -10,8 +10,8 @@
  */
 public class XxxSubsystem extends SubsystemBase {
 
-    /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
+    /** Enable verbose logging for debugging (leave false when committing) */
+    static final boolean verboseLogging = false;
 
     /** Preset positions with values from configuration */
     public enum XxxPreset {
@@ -32,6 +32,7 @@ public class XxxSubsystem extends SubsystemBase {
     final PIDController pid;
     String currentMode;
     double currentValue;
+    boolean isHomed;       // closed-loop motion is refused until true (zero-safe startup)
 
     /**
      * Creates a {@link XxxSubsystem}
@@ -55,9 +56,18 @@ public class XxxSubsystem extends SubsystemBase {
     @Override
     public void periodic() {
         currentValue = hardware.getSomeValue();
+        // bad sensor data is a fault: stop, never feed NaN to the controller or the motor
+        if (Double.isNaN(currentValue)) {
+            currentMode = "SensorFault";
+            hardware.applyVolts(0);
+        }
     }
 
     private void applyVolts(double volts) {
+        if (Double.isNaN(volts) || Double.isNaN(currentValue)) {
+            hardware.applyVolts(0);
+            return;
+        }
         hardware.applyVolts(Util.clampVolts(volts));
     }
 
@@ -77,11 +87,18 @@ public class XxxSubsystem extends SubsystemBase {
     public Command presetCommand(XxxPreset preset) {
         return startRun(
             () -> {
-                currentMode = preset.name();
+                currentMode = isHomed ? preset.name() : "NeedsHoming";
                 pid.reset();
             },
             () -> {
-                double feedback = pid.calculate(currentValue, preset.value());
+                if (!isHomed) {
+                    applyVolts(0);
+                    return;
+                }
+                // clamp the goal inside the hardware soft limits (Config may only narrow them)
+                double goal = MathUtil.clamp(preset.value(),
+                        hardware.getMinLimitDegrees(), hardware.getMaxLimitDegrees());
+                double feedback = pid.calculate(currentValue, goal);
                 applyVolts(feedback);
             });
     }
@@ -104,8 +121,14 @@ public interface XxxHardware {
     /** Enables/disables the motor brake */
     void setBrake(boolean brake);
 
-    /** @return [description] in [units] */
+    /** @return [description] in [units]; NaN if the sensor is not valid */
     double getSomeValue();
+
+    /** @return lower soft limit in degrees (hardware constant, inside the hard stop) */
+    double getMinLimitDegrees();
+
+    /** @return upper soft limit in degrees (hardware constant, inside the hard stop) */
+    double getMaxLimitDegrees();
 
     /** @return motor output current in amps */
     double getMotorAmps();
