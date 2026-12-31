@@ -10,22 +10,19 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 ## 1. Before kickoff (Saturday, January 9, 2027)
 
 ### Pull requests and branches
-- [ ] **PR #14**: controls/power, Java systems, AI/perception review agents. Review, merge.
+- [x] **PR #14** merged 2026-12-31: controls/power, Java systems, AI/perception review agents.
   - [ ] Acceptance test: run all three agents on `dryrun/practice-arm`. Controls should reproduce the four blockers from the
         dry run; the others should find different things. If findings overlap heavily, fold back into `frc-reviewer`.
-- [ ] **PR #15**: protected-path hook + extra pattern checks. Review, merge.
-  - [ ] After merge, in a fresh session confirm an edit to `TunerConstants.java` is blocked (hook not yet seen firing live).
-- [ ] **`fix/new-subsystem-skill`** (pushed, **no PR yet**): `/new-subsystem` fixes, `frc-patterns` template alignment, REV SPARK
-      template. Open a PR **(you)**, merge.
-- [ ] Cherry-pick `claude-docs/2026-12-08-new-subsystem-dry-run-practice-arm.md` from `dryrun/practice-arm` into `main`, add its
-      `CLAUDE.md` index line, then delete the dry-run branch **(you)**. The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
-- [ ] `verboseLogging = true` in six swerve/vision files (`SwerveOrbit/Teleop/ToHeading/ToPose` commands, `LimelightSubsystem`,
-      `SwerveSubsystem`): set to false in a small PR **(you, ask-first area)**.
-- [ ] Add the open-items index line to `CLAUDE.md` (included with this doc).
+- [x] **PR #15** merged 2026-12-31: protected-path hook + extra pattern checks.
+  - [ ] Now that it is merged, in a fresh session confirm an edit to `TunerConstants.java` is blocked (hook not yet seen firing live).
+- [ ] **PR #16** (open): `/new-subsystem` fixes, `frc-patterns` alignment, REV SPARK template, dry-run log + index lines. Merge **(you)**.
+- [ ] Dry-run log is in PR #16 with its index line. After #16 merges, delete `dryrun/practice-arm` (local and remote) **(you)**. The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
+- [ ] **PR #17** (open): `verboseLogging` off in six swerve/vision files. Sim-check the dashboard keys the drive team uses, then merge **(you)**.
+- [ ] Merge this tracker's PR (index line is included).
 
 ### Tooling and rehearsal
-- [ ] **Reconnect the `frc-networktables` MCP server.** It has failed every session this month. `/sim-test` and `sim-verifier` need it
-      (fallback used so far: a Python ntcore/WebSocket driver).
+- [ ] **`frc-networktables` MCP server:** root cause found (venv resolved `mcp` 2.3.0, which removed the decorator API); fix in **PR #18**
+      (pin `mcp<2`; local venv already reinstalled and verified with a stdio client). After merge, restart Claude Code and confirm it connects **(you)**.
 - [ ] **Kickoff rehearsal:** put any PDF at `game/manual.pdf`, run `bash game/update-manual.sh`, check `manual.txt` and the two
       index files, then run `/game-analysis` and `/rule-check` on it. The script has never run on a real manual.
 - [ ] **Rehearsal upgrade branch** on the 2027 alpha toolchain. The WPILib importer must be run by the user **(you)**; then follow
@@ -91,6 +88,8 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 
 ## Done (newest first)
 
+- 2026-12-31: PRs #14 and #15 merged. PRs #16 (skill fixes + dry-run log), #17 (verboseLogging), #18 (MCP pin) opened. git now uses `gh` for
+  github.com credentials in this clone (stops the account prompts).
 - 2026-12-31: PR #14 (review agents) and PR #15 (guardrail hooks) opened; `/new-subsystem` fixes, `frc-patterns` alignment and
   REV template pushed on `fix/new-subsystem-skill`; reply email to Ed drafted.
 - 2026-12-08: PracticeArm dry run (reviewer verdict BLOCK for real hardware); `Dash` SystemCore prep (#12); PowerLog fix (#11);
