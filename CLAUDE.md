@@ -266,6 +266,9 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Review roles](claude-docs/2026-12-31-roles-and-review-agents.md) - `controls-power-reviewer`, `java-systems-reviewer`, `ai-perception-engineer`
 - [Guardrail hooks](claude-docs/2026-12-31-guardrail-hooks.md) - Protected-path hook, extra pattern checks, what is deferred to the upgrade
 
+### Tracking
+- [Open items](claude-docs/open-items.md) - **living tracker**: PRs, pre-kickoff to-dos, kickoff-day steps, decisions pending, 2027 upgrade work, known gaps. Update every session
+
 ### Guides
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
 - [Radio Guide](claude-docs/radio-guide.md) - Flashing and configuring the VH-109 radio
