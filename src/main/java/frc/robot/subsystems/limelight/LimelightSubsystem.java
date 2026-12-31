@@ -51,7 +51,7 @@ public class LimelightSubsystem extends SubsystemBase {
     /**
      * Enable verbose logging for debugging
      */
-    static final boolean verboseLogging = true;
+    static final boolean verboseLogging = false;
 
     final SwerveSubsystem swerve;
     final Debouncer debouncer;
