@@ -281,6 +281,7 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Skill fixes](claude-docs/2026-12-31-new-subsystem-skill-fixes.md) - Dry-run gaps applied to `/new-subsystem`, `frc-patterns` templates aligned, REV SPARK MAX template
 - [Review roles](claude-docs/2026-12-31-roles-and-review-agents.md) - `controls-power-reviewer`, `java-systems-reviewer`, `ai-perception-engineer`
 - [Guardrail hooks](claude-docs/2026-12-31-guardrail-hooks.md) - Protected-path hook, extra pattern checks, what is deferred to the upgrade
+- [Kickoff rehearsal](claude-docs/2026-12-31-kickoff-rehearsal.md) - Stand-in manual run through `update-manual.sh`, `/game-analysis`, `/rule-check`; what worked and what only the real manual can prove
 - [Agent acceptance test](claude-docs/2026-12-31-agent-acceptance-test-and-clamp-fix.md) - Review agents run on the PracticeArm dry run; `clampVolts` NaN and `Trapezoid.isFinishedAt` fixes
 
 ### Tracking
