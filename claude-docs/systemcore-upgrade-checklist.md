@@ -38,6 +38,11 @@ and fix this file where they differ. Vendor libraries (CTRE, REV, PathPlanner, L
 | `gradle/deploy-gate.gradle` hooks deploy tasks | it matches any task whose name starts with `deploy` and contains `frcStaticFileDeploy`, so a SystemCore task may still match | after the upgrade run `./gradlew tasks --all`, confirm the SystemCore static-file deploy task name matches, and re-test `./gradlew writeDeployInfo` plus a dry-run deploy; its comments still say "roboRIO" |
 | `Util.poseLoggingPrefix` is the literal NetworkTables path `"SmartDashboard/SwervePoses/"` | `Util.java` (publishes poses straight to NT, bypassing `Dash`) | it is only a table name, so it keeps working, but dashboard layouts and AdvantageScope views depend on it; decide whether to rename it |
 
+## Added after the PracticeArm dry run
+
+- `Dash.putSendable` is used by sim classes to publish `Mechanism2d` widgets. It is an escape hatch that
+  needs a real 2027 replacement (or `Mechanism2d` publishing through the new telemetry API) before the upgrade.
+
 ## Order of operations at upgrade time
 
 1. Branch `upgrade/2027`. Install WPILib 2027, run the VS Code **Import a WPILib 2026 Gradle project** on the folder.
