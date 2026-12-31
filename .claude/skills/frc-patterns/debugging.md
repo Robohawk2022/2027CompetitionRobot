@@ -18,7 +18,7 @@
 
 ### Runtime Issues
 
-- Enable `verboseLogging` in the subsystem
+- Set `verboseLogging = true` in the subsystem (locally; commit it back as false)
 - Check `currentMode` on dashboard to verify command execution
 - Watch motor amps for stalls or unexpected loads
 - Verify PID parameters in Preferences/NetworkTables

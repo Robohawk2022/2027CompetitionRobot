@@ -10,8 +10,8 @@
  */
 public class XxxSubsystem extends SubsystemBase {
 
-    /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
+    /** Enable verbose logging for debugging (leave false when committing) */
+    static final boolean verboseLogging = false;
 
     /** Preset positions with values from configuration */
     public enum XxxPreset {
@@ -32,6 +32,7 @@ public class XxxSubsystem extends SubsystemBase {
     final PIDController pid;
     String currentMode;
     double currentValue;
+    boolean isHomed;       // closed-loop motion is refused until true (zero-safe startup)
 
     /**
      * Creates a {@link XxxSubsystem}
@@ -55,9 +56,18 @@ public class XxxSubsystem extends SubsystemBase {
     @Override
     public void periodic() {
         currentValue = hardware.getSomeValue();
+        // bad sensor data is a fault: stop, never feed NaN to the controller or the motor
+        if (Double.isNaN(currentValue)) {
+            currentMode = "SensorFault";
+            hardware.applyVolts(0);
+        }
     }
 
     private void applyVolts(double volts) {
+        if (Double.isNaN(volts) || Double.isNaN(currentValue)) {
+            hardware.applyVolts(0);
+            return;
+        }
         hardware.applyVolts(Util.clampVolts(volts));
     }
 
@@ -77,11 +87,18 @@ public class XxxSubsystem extends SubsystemBase {
     public Command presetCommand(XxxPreset preset) {
         return startRun(
             () -> {
-                currentMode = preset.name();
+                currentMode = isHomed ? preset.name() : "NeedsHoming";
                 pid.reset();
             },
             () -> {
-                double feedback = pid.calculate(currentValue, preset.value());
+                if (!isHomed) {
+                    applyVolts(0);
+                    return;
+                }
+                // clamp the goal inside the hardware soft limits (Config may only narrow them)
+                double goal = MathUtil.clamp(preset.value(),
+                        hardware.getMinLimitDegrees(), hardware.getMaxLimitDegrees());
+                double feedback = pid.calculate(currentValue, goal);
                 applyVolts(feedback);
             });
     }
@@ -104,8 +121,14 @@ public interface XxxHardware {
     /** Enables/disables the motor brake */
     void setBrake(boolean brake);
 
-    /** @return [description] in [units] */
+    /** @return [description] in [units]; NaN if the sensor is not valid */
     double getSomeValue();
+
+    /** @return lower soft limit in degrees (hardware constant, inside the hard stop) */
+    double getMinLimitDegrees();
+
+    /** @return upper soft limit in degrees (hardware constant, inside the hard stop) */
+    double getMaxLimitDegrees();
 
     /** @return motor output current in amps */
     double getMotorAmps();
@@ -157,3 +180,87 @@ public class XxxHardwareSim implements XxxHardware {
     // ... implement other interface methods
 }
 ```
+
+### Real Hardware (REV SPARK MAX + NEO) Example
+
+```java
+/**
+ * Implements {@link XxxHardware} with a NEO on a SPARK MAX. The built-in encoder is relative,
+ * so the mechanism must be homed after every power-up.
+ */
+public class XxxHardwareRev implements XxxHardware {
+
+    // TODO confirm on the real mechanism: positive volts must move the mechanism "up"
+    static final boolean INVERTED = false;
+    static final int CURRENT_LIMIT = 40;
+    static final double GEAR_RATIO = 100.0;
+    static final double MIN_LIMIT_DEGREES = 2.0;     // soft limits: inside the hard stops
+    static final double MAX_LIMIT_DEGREES = 115.0;
+
+    final SparkMax motor;
+    final RelativeEncoder encoder;
+    final SparkMaxConfig config = new SparkMaxConfig();
+    boolean brake;
+
+    /** @param canId the SPARK MAX CAN ID (owned by RobotContainer / the testbot) */
+    public XxxHardwareRev(int canId) {
+        this.motor = new SparkMax(canId, MotorType.kBrushless);
+        this.encoder = motor.getEncoder();
+
+        config.inverted(INVERTED).smartCurrentLimit(CURRENT_LIMIT);
+        config.encoder
+                .positionConversionFactor(360.0 / GEAR_RATIO)         // rotations -> degrees
+                .velocityConversionFactor(360.0 / GEAR_RATIO / 60.0); // RPM -> degrees/second
+
+        this.brake = true;
+        applyConfig(ResetMode.kResetSafeParameters);
+    }
+
+    /**
+     * Sends the whole config to the SPARK and PERSISTS it, so a brownout or controller reset
+     * comes back with brake mode and the current limit instead of coast and the default limit.
+     */
+    private void applyConfig(ResetMode resetMode) {
+        config.idleMode(brake ? IdleMode.kBrake : IdleMode.kCoast);
+        motor.configure(config, resetMode, PersistMode.kPersistParameters);
+    }
+
+    @Override
+    public void setBrake(boolean brake) {
+        this.brake = brake;
+        applyConfig(ResetMode.kNoResetSafeParameters);   // never reset parameters mid-run
+    }
+
+    @Override
+    public double getSomeValue() {
+        // the SPARK reports a reset (brownout) here: re-apply config, and the relative
+        // encoder lost its zero, so the subsystem must re-home (it checks isHomed)
+        if (motor.getWarnings().hasReset) {
+            applyConfig(ResetMode.kNoResetSafeParameters);
+            motor.clearFaults();    // UNVERIFIED on hardware: confirm hasReset clears, or this returns NaN forever
+            return Double.NaN;      // NaN forces the subsystem to its fault / needs-homing state
+        }
+        return encoder.getPosition();
+    }
+
+    @Override
+    public double getMinLimitDegrees() { return MIN_LIMIT_DEGREES; }
+
+    @Override
+    public double getMaxLimitDegrees() { return MAX_LIMIT_DEGREES; }
+
+    @Override
+    public boolean isBrakeEnabled() { return brake; }
+
+    @Override
+    public double getMotorAmps() { return motor.getOutputCurrent(); }
+
+    @Override
+    public void applyVolts(double volts) { motor.setVoltage(volts); }
+}
+```
+
+Notes: `ResetMode.kResetSafeParameters` only in the constructor; `PersistMode.kNoPersistParameters`
+is the mistake the PracticeArm dry run made (config lost on brownout). For a SPARK Flex use
+`SparkFlex` / `SparkFlexConfig`; for a Kraken there is no template here yet: apply a `TalonFXConfiguration`
+once in the constructor and check the returned `StatusCode`.
