@@ -249,6 +249,9 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Kickoff skills](claude-docs/2026-12-07-kickoff-skills.md) - `/game-analysis`, `/rule-check`, `/field-setup`, `game/` folder and manual-to-text script
 - [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes
 
+### Tracking
+- [Open items](claude-docs/open-items.md) - **living tracker**: PRs, pre-kickoff to-dos, kickoff-day steps, decisions pending, 2027 upgrade work, known gaps. Update every session
+
 ### Guides
 - [PID Tuning Guide](claude-docs/pid-tuning-guide.md) - PID and feedforward explained, how to tune our mechanisms (examples from 2026)
 - [Radio Guide](claude-docs/radio-guide.md) - Flashing and configuring the VH-109 radio

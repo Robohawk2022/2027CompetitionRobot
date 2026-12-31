@@ -1,0 +1,98 @@
+# Open Items
+
+Living tracker for everything still to do. **Update it in every session**: tick items off (move to Done with the date),
+add new ones, keep it short. Do not delete it. Owner is `Kevin` unless noted. Last updated: 2026-12-31.
+
+Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval · **(rules)** can't be checked until the manual is in `game/`.
+
+---
+
+## 1. Before kickoff (Saturday, January 9, 2027)
+
+### Pull requests and branches
+- [ ] **PR #14**: controls/power, Java systems, AI/perception review agents. Review, merge.
+  - [ ] Acceptance test: run all three agents on `dryrun/practice-arm`. Controls should reproduce the four blockers from the
+        dry run; the others should find different things. If findings overlap heavily, fold back into `frc-reviewer`.
+- [ ] **PR #15**: protected-path hook + extra pattern checks. Review, merge.
+  - [ ] After merge, in a fresh session confirm an edit to `TunerConstants.java` is blocked (hook not yet seen firing live).
+- [ ] **`fix/new-subsystem-skill`** (pushed, **no PR yet**): `/new-subsystem` fixes, `frc-patterns` template alignment, REV SPARK
+      template. Open a PR **(you)**, merge.
+- [ ] Cherry-pick `claude-docs/2026-12-08-new-subsystem-dry-run-practice-arm.md` from `dryrun/practice-arm` into `main`, add its
+      `CLAUDE.md` index line, then delete the dry-run branch **(you)**. The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
+- [ ] `verboseLogging = true` in six swerve/vision files (`SwerveOrbit/Teleop/ToHeading/ToPose` commands, `LimelightSubsystem`,
+      `SwerveSubsystem`): set to false in a small PR **(you, ask-first area)**.
+- [ ] Add the open-items index line to `CLAUDE.md` (included with this doc).
+
+### Tooling and rehearsal
+- [ ] **Reconnect the `frc-networktables` MCP server.** It has failed every session this month. `/sim-test` and `sim-verifier` need it
+      (fallback used so far: a Python ntcore/WebSocket driver).
+- [ ] **Kickoff rehearsal:** put any PDF at `game/manual.pdf`, run `bash game/update-manual.sh`, check `manual.txt` and the two
+      index files, then run `/game-analysis` and `/rule-check` on it. The script has never run on a real manual.
+- [ ] **Rehearsal upgrade branch** on the 2027 alpha toolchain. The WPILib importer must be run by the user **(you)**; then follow
+      `systemcore-upgrade-checklist.md`. Goal: learn how long it takes and decide in-place vs clean start.
+
+### Communication
+- [ ] Send the reply to Ed's email **(you)**; schedule the show-and-tell (kickoff flow, per-change hooks and reviewers, pit tools,
+      PracticeArm dry run). Merge the skill fixes first so the demo shows the latest version.
+
+---
+
+## 2. Decisions pending
+
+| Decision | Recommendation so far | Needs |
+|---|---|---|
+| Upgrade in place vs fresh 2027 skeleton | In place on a branch, time-boxed to ~a weekend, else copy `util/`, `Config`, skills, docs | Rehearsal branch result |
+| Commands v3 | Teaching/testbot only; competition code stays v2 | Team discussion |
+| QuestNav vs Limelight | Add QuestNav as another pose source through `submitVisionEstimate`; keep Limelight until proven | Game reveal, **(rules)** legality of the Quest |
+| AdvantageKit | Decide separately from the upgrade; we have our own wpilog, `PowerLog`, `XxxHardware` pattern | Team discussion |
+| Auto program picker (DigitBoard has no MXP port) | Dashboard chooser as fallback; confirm opmodes can act as a persistent selector | Check 2027 docs |
+| Kraken/CTRE hardware template | None exists in `frc-patterns`; write one when first Kraken mechanism is built | First CTRE mechanism |
+
+---
+
+## 3. At kickoff (January 9)
+
+1. [ ] Download the manual to `game/manual.pdf`; `bash game/update-manual.sh`; commit `manual.txt` + the two indexes; update the
+       "Manual version" line in `game/README.md`.
+2. [ ] `/game-analysis` -> `game/analysis.md` (draft for the strategy meeting).
+3. [ ] `ai-perception-engineer` feasibility table: candidate feature, seconds saved per cycle, hardware, legality, fallback, recommend/skip.
+4. [ ] `/rule-check` every "is this legal?" question during the meeting (logged in `game/rulings.md`).
+5. [ ] When WPILib publishes the 2027 AprilTag layout: `/field-setup` (fills the `Field.java` TODO at line ~179, and
+       `Field.isTagObscuredFromPose()`, which returns false today).
+6. [ ] Game subsystems and bindings in `RobotContainer` (TODOs there) once the design is chosen; ask before choosing buttons.
+
+---
+
+## 4. 2027 upgrade work (after the rehearsal; see `systemcore-upgrade-checklist.md`)
+
+- [ ] JDK 25 in `build.gradle`, `.github/workflows/build.yml`, `.devcontainer`, `verify.sh` (all agree; `main` is on 17 today). Deploy gate needs SystemCore task names.
+- [ ] Rewrite `Dash.Adapter` for the Telemetry API; add pose logging; replace `Util.poseLoggingPrefix` (publishes to NT directly) and
+      `Dash.putSendable` (used for `Mechanism2d`).
+- [ ] Swap `Config.pref(...)` to the Tunable API (keep the `DoubleSupplier` signature); add a "tunable PID" helper next to `PIDFConfig`.
+- [ ] Regenerate `TunerConstants` in Tuner X; replace `LimelightHelpers` with the vendor's 2027 file. (Start with `ALLOW_PROTECTED_EDIT=1`
+      once PR #15 is merged.)
+- [ ] `edu.wpi.first` -> `org.wpilib` renames, including hooks and skills that mention old package names.
+- [ ] Re-check every vendor library (alpha in December) before adopting.
+- [ ] `/match-debug` uses the roboRIO 6.8 V brownout figure: replace with the SystemCore value; review `PowerLog` too.
+- [ ] Decide the DigitBoard replacement (see Decisions).
+
+---
+
+## 5. Known gaps and risks (accepted for now)
+
+- Edit/Write hooks do not cover shell writes (`sed -i`, redirects); run the hooks by hand on shell-written files.
+- Reviewer agents are read-only with no shell: callers pass the changed file list. `frc-reviewer` and `sim-verifier` still have Bash.
+- Admin-bypass merge (`gh pr merge --admin`) is pre-approved in `settings.local.json` and skips the code-owner review. Used only on an explicit "merge the PR".
+- **Unverified on hardware:** that REV `getWarnings().hasReset` clears after `clearFaults()` (the template's reset handling returns NaN until it does).
+- Nothing here has been run on a real robot; everything is build + sim only.
+- **(rules)** Anything game-legal (extension, size, contact, compute/communication devices) is unchecked until the manual is in `game/`.
+
+---
+
+## Done (newest first)
+
+- 2026-12-31: PR #14 (review agents) and PR #15 (guardrail hooks) opened; `/new-subsystem` fixes, `frc-patterns` alignment and
+  REV template pushed on `fix/new-subsystem-skill`; reply email to Ed drafted.
+- 2026-12-08: PracticeArm dry run (reviewer verdict BLOCK for real hardware); `Dash` SystemCore prep (#12); PowerLog fix (#11);
+  dead Limelight classes removed (#13).
+- Earlier: scaffold, swerve + Limelight, devcontainer, deploy gate, status line, kickoff skills, workflow skills, senior-engineer config.
