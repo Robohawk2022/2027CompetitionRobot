@@ -27,8 +27,9 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 ### Tooling and rehearsal
 - [ ] **`frc-networktables` MCP server:** root cause found (venv resolved `mcp` 2.3.0, which removed the decorator API); fix in **PR #18**
       (pin `mcp<2`; local venv reinstalled and verified with a stdio client). **PR #18 merged 2026-12-31.** Restart Claude Code and confirm it connects **(you)**.
-- [ ] **Kickoff rehearsal:** put any PDF at `game/manual.pdf`, run `bash game/update-manual.sh`, check `manual.txt` and the two
-      index files, then run `/game-analysis` and `/rule-check` on it. The script has never run on a real manual.
+- [x] **Kickoff rehearsal** done 2026-12-31 on a fictional stand-in manual (script, `/game-analysis`, `/rule-check` all worked; see
+      `claude-docs/2026-12-31-kickoff-rehearsal.md`). Still unproven on the **real** manual's layout: check the rule count in `rules-index.txt`
+      against the PDF on Jan 9 and be ready to adjust the two regexes in `game/update-manual.sh`.
 - [ ] **Rehearsal upgrade branch** on the 2027 alpha toolchain. The WPILib importer must be run by the user **(you)**; then follow
       `systemcore-upgrade-checklist.md`. Goal: learn how long it takes and decide in-place vs clean start.
 
