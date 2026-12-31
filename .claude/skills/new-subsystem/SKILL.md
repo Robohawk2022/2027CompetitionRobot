@@ -16,11 +16,16 @@ templates (`subsystems.md`, `commands.md`, `dashboard-and-testbots.md`); this sk
    exists, stop and ask whether to continue it or start fresh.
 2. Write the Engineering Brief (format in `CLAUDE.md`). For a mechanism it must also state:
    - **Motor(s) and controller**: e.g. 2x Kraken X60 on TalonFX, 1x NEO on SPARK MAX. Unknown → ask;
-     don't guess CAN IDs. Use placeholder IDs marked `// TODO confirm CAN ID` only if told to proceed.
+     don't guess CAN IDs. Use placeholder IDs marked `// TODO confirm CAN ID` only if told to proceed,
+     and then keep the mechanism **out of `RobotContainer`** (testbot only) until the ID is confirmed.
    - **Gearing, mass/inertia, travel limits** (and the sources: CAD, guess, measured).
    - **Position sensor and how it is zeroed** (absolute encoder, limit switch, current-homing, hard stop).
    - **Presets** (named positions/speeds) and who triggers them.
    - **Failure modes** and what the code does about each (see table below).
+   - **Travel limits vs hard stops**: soft limits are hardware constants with margin inside the
+     physical stops (not Preferences, and never equal to the stops); a Config value may only narrow them.
+   - **Homing direction vs inversion**: state which way "home" drives and how the code proves the
+     inversion is right before zeroing (a wrong sign zeroes at the wrong stop).
 3. Show the brief and wait for "go" unless the user already said to proceed.
 
 ## Step 1: Pick the control recipe
@@ -40,6 +45,16 @@ Engineering defaults for every mechanism:
 - **Current limits** in the hardware class (start: 40 A NEO/SPARK, 40-60 A Kraken supply; stall-prone
   rollers lower). Name them `CURRENT_LIMIT` etc.
 - **Zero-safe startup**: the mechanism does nothing until it knows where it is (`isHomed`).
+  Homing runs automatically on first enable and at the start of auto (not only on a button), with a
+  stall startup grace (ignore current for the first ~0.1 s) and a timeout that ends in a safe state.
+- **Bad sensor data**: `Double.isNaN` (and stale/disconnected encoder) on the measured position and
+  velocity stops the motor and sets `Mode` to a fault state; never feed NaN into a controller or `applyVolts`.
+- **SPARK MAX / SPARK Flex config persists**: configure with `ResetMode.kResetSafeParameters` and
+  `PersistMode.kPersistParameters` (REVLib 2026 top-level enums), so a brownout doesn't revert to
+  coast and the default current limit. Re-apply config if the controller reports a reset.
+- **Allocation**: `Trapezoid.sample` allocates per call. Keep it out of `periodic`; call it from the
+  command's `execute` only (one allocation per loop is the known cost) or note it in the log.
+- **`verboseLogging` defaults to false** in new code.
 - **Sim matches reality's units and limits**, so a profile that works in sim is a sane starting point.
 - Every command that can end has a clear end condition; anything used in autos gets a timeout at the call site.
 
@@ -47,8 +62,10 @@ Engineering defaults for every mechanism:
 
 1. `Config.java`: `interface Xxx { ... }` under the Subsystems region. Gains, speeds, tolerances,
    presets only, in feet/degrees. Booleans end in `?`.
-2. `subsystems/xxx/XxxHardware.java`: the interface. Units in method names (`getHeightFeet`,
-   `getAngleDegrees`, `getVelocityRpm`), plus `applyVolts`, `getMotorAmps`, brake, and reset/zero.
+2. `subsystems/xxx/XxxHardware.java`: the interface. **Units:** the hardware interface, Config and
+   dashboard use feet/degrees/RPM, with the unit in the method name (`getHeightFeet`, `getAngleDegrees`,
+   `getVelocityRpm`); feedforward and WPILib math inside the subsystem use meters/radians, converted
+   once at that boundary with `Units`. Plus `applyVolts`, `getMotorAmps`, brake, and reset/zero.
 3. `subsystems/xxx/XxxHardwareSim.java`: WPILib sim from the table, `Util.DT` updates, a
    `Mechanism2d` widget published with `Dash.putSendable`. Physical constants as `static final` here.
 4. `subsystems/xxx/XxxHardwareRev.java` or `XxxHardwareCTRE.java`: real motors. Inversion, current
@@ -63,6 +80,11 @@ Engineering defaults for every mechanism:
 ## Step 3: Verify
 
 - `./gradlew build` must pass (the hook also compiles after each edit; fix warnings it prints).
+  **Files written from the shell bypass the Edit/Write hook**: run `.claude/hooks/check-frc-patterns.sh` and
+  `.claude/hooks/validate-build.sh` by hand on each new file before reporting clean.
+- **Unit test the logic with fake hardware** (`src/test/java/.../XxxSubsystemTest`): homing finds the stop and
+  zeroes, homing timeout ends safe, NaN sensor stops the motor, disable during homing leaves it safe,
+  soft limit clamps a goal. The sim run proves behavior; these prove the failure paths sim can't reach.
 - Run `./gradlew simulateJava -Probot=XxxTestbot -Pheadless` and use the `frc-networktables` MCP tools to
   enable, run each preset, and confirm: reaches goal, no overshoot past limits, `Mode` updates, amps sane.
   If the MCP server is down, say so and list what still needs checking by hand.

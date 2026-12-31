@@ -261,6 +261,10 @@ issues, notes for next session). Add a line to the index below for significant s
 - [Workflow skills and agents](claude-docs/2026-12-07-workflow-skills-and-agents.md) - `/tune`, `/auto`, `/sim-test`, `/pit-check`, `/match-debug`, `frc-reviewer`, `sim-verifier`, `tools/wpilog.py`
 - [Kickoff skills](claude-docs/2026-12-07-kickoff-skills.md) - `/game-analysis`, `/rule-check`, `/field-setup`, `game/` folder and manual-to-text script
 - [Senior-engineer Claude config](claude-docs/2026-12-07-senior-engineer-claude-config.md) - Role, request→brief protocol, slim CLAUDE.md, `frc-patterns` and `/new-subsystem` skills, SystemCore upgrade notes
+- [PracticeArm dry run](claude-docs/2026-12-08-new-subsystem-dry-run-practice-arm.md) - `/new-subsystem` run end to end on a throwaway arm; reviewer verdict BLOCK for hardware, nine skill gaps found
+- [Skill fixes](claude-docs/2026-12-31-new-subsystem-skill-fixes.md) - Dry-run gaps applied to `/new-subsystem`, `frc-patterns` templates aligned, REV SPARK MAX template
+- [Review roles](claude-docs/2026-12-31-roles-and-review-agents.md) - `controls-power-reviewer`, `java-systems-reviewer`, `ai-perception-engineer`
+- [Guardrail hooks](claude-docs/2026-12-31-guardrail-hooks.md) - Protected-path hook, extra pattern checks, what is deferred to the upgrade
 
 ### Tracking
 - [Open items](claude-docs/open-items.md) - **living tracker**: PRs, pre-kickoff to-dos, kickoff-day steps, decisions pending, 2027 upgrade work, known gaps. Update every session

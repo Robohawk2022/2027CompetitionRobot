@@ -38,7 +38,7 @@ public class SwerveSubsystem extends SubsystemBase {
     static final Pose2d START_POSE = Pose2d.kZero;
 
     /** Enable verbose logging for debugging */
-    static final boolean verboseLogging = true;
+    static final boolean verboseLogging = false;
 
 //region Members & constructor -------------------------------------------------
 

@@ -28,6 +28,8 @@ public class ArmSubsystem extends SubsystemBase {
 via Preferences (PID gains, max speeds, tolerances). Hardware-specific constants belong elsewhere:
 
 - **Motor inversion, current limits, gear ratios** → constants in the relevant hardware class
+- **Travel (soft) limits** → hardware-class constants with margin inside the physical stops, exposed through
+  the hardware interface. Never equal to the hard stops. A Config value may only *narrow* them.
 - **CAN and PWM IDs** → constants in the class that creates the hardware (`RobotContainer` for the competition robot, the testbot class for testbots)
 
 ```java
@@ -35,11 +37,11 @@ via Preferences (PID gains, max speeds, tolerances). Hardware-specific constants
 interface Arm {
     DoubleSupplier kP = pref("Arm/kP", 0.1);
     DoubleSupplier kD = pref("Arm/kD", 0.01);
-    DoubleSupplier maxAngle = pref("Arm/MaxAngle", 90.0);
+    DoubleSupplier maxVelocity = pref("Arm/MaxVelocityDPS", 180.0);
     BooleanSupplier enabled = pref("Arm/Enabled?", true);
 
     // Derived values use lambdas
-    DoubleSupplier halfMax = () -> maxAngle.getAsDouble() / 2.0;
+    DoubleSupplier halfMax = () -> maxVelocity.getAsDouble() / 2.0;
 }
 
 // In the hardware class — hardware-specific constants
@@ -47,6 +49,10 @@ public class ArmHardwareRev implements ArmHardware {
     static final boolean INVERTED = false;
     static final int CURRENT_LIMIT = 40;
     static final double GEAR_RATIO = 1.0 / 50.0;
+
+    // soft limits sit inside the hard stops (here, stops at 0 and 120 degrees)
+    static final double MIN_ANGLE_DEGREES = 2.0;
+    static final double MAX_ANGLE_DEGREES = 115.0;
 }
 
 // CAN/PWM IDs live where hardware is instantiated
@@ -102,6 +108,9 @@ public void setTelemetry(String mode, boolean sniper, boolean turbo) { ... }
 **User-facing (dashboard, preferences):** feet, degrees, ft/s, deg/s
 
 **Internal calculations:** meters, radians (WPILib standard)
+
+**Hardware interfaces** (`XxxHardware`) also speak feet/degrees/RPM, with the unit in the method name
+(`getAngleDegrees`). The subsystem converts once to meters/radians for feedforward and WPILib math.
 
 ```java
 // Convert at boundaries
@@ -191,7 +200,7 @@ return switch (this) {
 DoubleSupplier derived = () -> base.getAsDouble() * 2.0;
 
 // Use static imports for Config
-import static frc.robot.Config.Arm.maxAngle;
+import static frc.robot.Config.Arm.maxVelocity;
 
 // Use Objects.requireNonNull() for validation
 this.hardware = Objects.requireNonNull(hardware);
