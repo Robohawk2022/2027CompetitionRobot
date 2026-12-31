@@ -23,6 +23,29 @@ if [[ ! "$file_path" =~ /util/Dash\.java$ ]] && grep -q "SmartDashboard\.\|Senda
     warnings+="⚠ Direct SmartDashboard/SendableBuilder use - publish through frc.robot.util.Dash (removed in WPILib 2027)\n"
 fi
 
+# Never an I term (CLAUDE.md): nonzero kI default, or a PIDController built with a nonzero I
+if grep -E 'pref\("[^"]*kI"[^,]*,[[:space:]]*[0-9.]*[1-9]' "$file_path" > /dev/null 2>&1 \
+   || grep -E 'new PIDController\([^,]+,[[:space:]]*[^0[:space:],)][^,]*,' "$file_path" > /dev/null 2>&1; then
+    warnings+="⚠ Possible I term (kI != 0) - we never use kI; use feedforward + small kP (kD only to damp)\n"
+fi
+
+# Verbose logging must not be committed on
+if grep -E 'verboseLogging[[:space:]]*=[[:space:]]*true' "$file_path" > /dev/null 2>&1; then
+    warnings+="⚠ verboseLogging = true - leave it false when committing\n"
+fi
+
+# SPARK config must persist (a brownout otherwise reverts to coast and the default current limit)
+if grep -q "kNoPersistParameters" "$file_path"; then
+    warnings+="⚠ PersistMode.kNoPersistParameters - SPARK config is lost on brownout; use kPersistParameters\n"
+fi
+
+# Real hardware classes need a current limit
+if [[ "$file_path" =~ Hardware(Rev|CTRE)\.java$ ]]; then
+    if ! grep -q "smartCurrentLimit\|CurrentLimits\|SupplyCurrentLimit\|StatorCurrentLimit" "$file_path"; then
+        warnings+="⚠ No current limit found in a real hardware class - every motor needs one\n"
+    fi
+fi
+
 # Check for Subsystem files
 if [[ "$file_path" =~ Subsystem\.java$ ]]; then
 
