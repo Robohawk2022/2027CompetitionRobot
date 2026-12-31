@@ -15,14 +15,16 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
         dry run; the others should find different things. If findings overlap heavily, fold back into `frc-reviewer`.
 - [x] **PR #15** merged 2026-12-31: protected-path hook + extra pattern checks.
   - [ ] Now that it is merged, in a fresh session confirm an edit to `TunerConstants.java` is blocked (hook not yet seen firing live).
-- [ ] **PR #16** (open): `/new-subsystem` fixes, `frc-patterns` alignment, REV SPARK template, dry-run log + index lines. Merge **(you)**.
-- [ ] Dry-run log is in PR #16 with its index line. After #16 merges, delete `dryrun/practice-arm` (local and remote) **(you)**. The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
-- [ ] **PR #17** (open): `verboseLogging` off in six swerve/vision files. Sim-check the dashboard keys the drive team uses, then merge **(you)**.
-- [ ] Merge this tracker's PR (index line is included).
+- [x] **PR #16** merged 2026-12-31: `/new-subsystem` fixes, `frc-patterns` alignment, REV SPARK template, dry-run log + index lines.
+- [x] Dry-run log and index line are on `main` (#16).
+- [ ] Delete `dryrun/practice-arm` (local and remote) **(you)**, after running the three new agents on it (acceptance test above). The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
+- [x] **PR #17** merged 2026-12-31: `verboseLogging` off in six swerve/vision files.
+  - [ ] Sim-check the dashboard keys the drive team uses (PR test plan item, not yet done).
+- [x] Tracker merged (#19) with its `CLAUDE.md` index line.
 
 ### Tooling and rehearsal
 - [ ] **`frc-networktables` MCP server:** root cause found (venv resolved `mcp` 2.3.0, which removed the decorator API); fix in **PR #18**
-      (pin `mcp<2`; local venv already reinstalled and verified with a stdio client). After merge, restart Claude Code and confirm it connects **(you)**.
+      (pin `mcp<2`; local venv reinstalled and verified with a stdio client). **PR #18 merged 2026-12-31.** Restart Claude Code and confirm it connects **(you)**.
 - [ ] **Kickoff rehearsal:** put any PDF at `game/manual.pdf`, run `bash game/update-manual.sh`, check `manual.txt` and the two
       index files, then run `/game-analysis` and `/rule-check` on it. The script has never run on a real manual.
 - [ ] **Rehearsal upgrade branch** on the 2027 alpha toolchain. The WPILib importer must be run by the user **(you)**; then follow
@@ -149,7 +151,7 @@ If the repo goes private: Free plan = 2,000 Linux min/month (verify on the org b
 
 ## Done (newest first)
 
-- 2026-12-31: PRs #14 and #15 merged. PRs #16 (skill fixes + dry-run log), #17 (verboseLogging), #18 (MCP pin) opened. git now uses `gh` for
+- 2026-12-31: PRs #14 to #20 merged (review agents, guardrail hooks, skill fixes + dry-run log, verboseLogging, MCP pin, tracker, testing tiers). git now uses `gh` for
   github.com credentials in this clone (stops the account prompts).
 - 2026-12-31: PR #14 (review agents) and PR #15 (guardrail hooks) opened; `/new-subsystem` fixes, `frc-patterns` alignment and
   REV template pushed on `fix/new-subsystem-skill`; reply email to Ed drafted.
