@@ -79,13 +79,60 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 
 - [ ] Backfill tier 1 unit tests before the upgrade branch: `Field`, swerve helper math, vision pose-rejection logic, `Config`/`Dash` seams
       (only `TrapezoidTest` and `UtilTest` exist today).
-- [ ] CI cost control (matters only if the repo goes private; public repos have unlimited standard-runner minutes): Gradle cache is on;
-      add path filters so docs-only PRs skip the Java build, cancel superseded runs, keep slow tests out of PR CI.
-- [ ] Split tests when the suite passes ~3 minutes: fast JUnit on PRs, slow/long suite nightly or on `main` only.
-- [ ] Decide about a self-hosted runner (free minutes, fast, but never for untrusted fork PRs) if we go private or the suite grows large.
+- [ ] **CI and test scaling: planned in section 4c (planned only, not started, waiting for the user's go).**
 - [ ] Mechanism first-power checklist template (the controls reviewer already emits one).
 - [ ] Run `/sim-test` on the swerve testbot now that the MCP server is fixed (restart Claude Code first).
 - [ ] Sim-check the dashboard keys after the `verboseLogging` change (PR #17 test plan).
+
+---
+
+## 4c. CI and test scaling plan (PLANNED ONLY: nothing here is started; do not implement until the user says go)
+
+Why: tests will grow to thousands. CI must stay fast, cheap and out of the way of development. Today: public repo (unlimited standard-runner
+minutes), one `build` job (~60 s) running `./gradlew build` then `./gradlew test` and uploading results, `build` is a required check on `main`.
+If the repo goes private: Free plan = 2,000 Linux min/month (verify on the org billing page; Windows 2x, macOS 10x). Open question: stay public?
+
+**Principles**
+- Only tier 1 (build + fast JVM unit tests) runs on every PR and gates a merge. Anything slower runs off the PR path.
+- A PR's feedback target is under 3 minutes. A suite past that gets split (Phase 2), not tolerated.
+- Cost control must never remove a safety check: docs-only skips are allowed, Java/build/CI changes always run everything.
+- The required check name (`build`) must keep reporting on every PR, or merges block; path filtering is done *inside* the workflow, not by
+  skipping the whole workflow.
+
+**Phase 0: measure first (cheap, do before changing anything)**
+- Record per-step timings and test count from a few recent runs (checkout, JDK, Gradle setup, compile, test). Add a Gradle `--scan`-free
+  timing summary to the log. Find out whether compile or tests dominate.
+- Decide with the user: repo public or private going into competition season. This sets how much Phase 1 matters.
+- Define "fast test" in writing: JVM only, no WPILib sim, no sleeps/wall-clock, no network, under ~1 s each; and "slow test" (tier 2 style).
+
+**Phase 1: cheap savings (about ten lines in `build.yml`)**
+- `concurrency` group per ref with `cancel-in-progress` for PRs, so superseded pushes stop burning minutes.
+- Path-aware work inside the single `build` job: if only `*.md`, `claude-docs/`, `game/`, `.claude/` changed, report success without the Gradle
+  build (a changed-files check step), otherwise run everything. Anything in `src/`, `build.gradle`, `vendordeps/`, `.github/`, `.devcontainer/` forces the full run.
+- Keep Gradle cache on (already); confirm the build cache (`org.gradle.caching`) and configuration cache work with the WPILib plugin before enabling.
+- Keep uploading test results; consider a short retention.
+
+**Phase 2: split the suite (trigger: PR CI exceeds ~3 minutes, or ~500+ tests)**
+- JUnit tags: `@Tag("slow")` excluded from the default `test` task; a `slowTest` task runs them.
+- PR CI: default fast tests only. Nightly schedule + push to `main`: full suite including `slowTest`; a failure opens an issue or notifies, it does not block unrelated PRs.
+- Parallel test execution (`maxParallelForks`, JUnit parallel) only after confirming tests share no static state (`Config` prefs, NT instances).
+- Failing-test policy: flaky tests are fixed or quarantined (tagged, moved to nightly) within one day; never retried blindly.
+
+**Phase 3: heavier options (only if Phase 1-2 are not enough)**
+- Self-hosted runner for free minutes and speed. Security rule: never run untrusted fork PRs on it; ephemeral and isolated; decision needs the user.
+- Headless sim (`sim-verifier` style) on a schedule or on demand, not per PR.
+- Matrix by module or test group once there are natural groups (swerve, vision, mechanisms).
+
+**Interfaces and safety**
+- The `build` required check and the rulesets on `main` stay unchanged; any workflow change goes through a PR and is tested on a branch.
+- The deploy gate and `/pit-check` still run the full build and tests locally before anything goes on a robot, regardless of CI shortcuts.
+- Doc/CI changes only; no robot code is touched by this plan.
+
+**Verify (when implemented)**
+- Open a docs-only PR (should finish in seconds and report `build` green), a Java PR (full run), and a PR touching `.github/` (full run).
+- Push twice quickly to confirm the first run is cancelled. Compare minutes per PR before and after.
+
+**Open questions for the user:** repo public or private? acceptable PR feedback time? who gets notified on a nightly failure?
 
 ---
 
