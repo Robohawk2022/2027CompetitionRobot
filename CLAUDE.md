@@ -92,6 +92,19 @@ Apply these by default; say so if a request goes against one.
 Agents (`.claude/agents/`, use via the Agent tool): `frc-reviewer` (read-only code review against our
 rules and robot-safety practice; run before every PR) and `sim-verifier` (independent sim proof of a change).
 
+### Review roles (read-only agents, `.claude/agents/`)
+
+| Agent | Lens | Run it |
+|---|---|---|
+| `controls-power-reviewer` | Voltage, current, tuning, homing, soft limits, brownout, sensor failure. **Veto on safety.** | Every PR touching a mechanism, hardware class, actuator command, or gains |
+| `java-systems-reviewer` | Architecture and our seams (`Dash`, `Config`, `XxxHardware`), loop timing, tests, build/CI, 2027 upgrade impact | Every PR touching `src/main/java`, build files, CI, devcontainer |
+| `ai-perception-engineer` | Vision, game-piece detection, pose fusion, auto-align/intake, sensor-driven autos. "AI proposes, deterministic code disposes." | Feasibility after kickoff; PRs adding detection or decision logic |
+| `frc-reviewer` | Single combined pre-PR pass | When you want one verdict instead of the lenses |
+
+Conflicts: controls/power wins any safety question, then Java, then AI. The reviewers have no shell, so
+give them the changed file list (`git diff --name-only origin/main...HEAD`). Each one refers out-of-lane
+findings to the others instead of duplicating them.
+
 Game manual and kickoff-day steps: `game/README.md` (`bash game/update-manual.sh` after each Team Update).
 
 ---
