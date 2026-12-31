@@ -92,7 +92,7 @@ public class Trapezoid {
      * @return is the motion finished at that time?
      */
     public boolean isFinishedAt(double t) {
-        return t < totalTime();
+        return t >= totalTime();
     }
 
     /**

@@ -32,6 +32,17 @@ class UtilTest {
     }
 
     @Test
+    void clampVolts_nan_returnsZero() {
+        assertEquals(0.0, Util.clampVolts(Double.NaN), EPSILON);
+    }
+
+    @Test
+    void clampVolts_infinity_clampsToLimits() {
+        assertEquals(12.0, Util.clampVolts(Double.POSITIVE_INFINITY), EPSILON);
+        assertEquals(-12.0, Util.clampVolts(Double.NEGATIVE_INFINITY), EPSILON);
+    }
+
+    @Test
     void clampVolts_exceedsMax_clampsToMax() {
         assertEquals(12.0, Util.clampVolts(15.0), EPSILON);
         assertEquals(12.0, Util.clampVolts(100.0), EPSILON);

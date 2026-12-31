@@ -204,18 +204,17 @@ class TrapezoidTest {
         Trapezoid trap = new Trapezoid(() -> 10.0, () -> 5.0);
         trap.calculate(0.0, 10.0);
 
-        // the method returns true if NOT finished (t < totalTime)
-        // this seems like a bug in the implementation, but we test actual behavior
-        assertTrue(trap.isFinishedAt(trap.totalTime() / 2.0));
+        assertFalse(trap.isFinishedAt(0.0));
+        assertFalse(trap.isFinishedAt(trap.totalTime() / 2.0));
     }
 
     @Test
-    void isFinishedAt_afterEnd_returnsTrue() {
+    void isFinishedAt_atOrAfterEnd_returnsTrue() {
         Trapezoid trap = new Trapezoid(() -> 10.0, () -> 5.0);
         trap.calculate(0.0, 10.0);
 
-        // returns false when t > totalTime (motion is finished)
-        assertFalse(trap.isFinishedAt(trap.totalTime() + 1.0));
+        assertTrue(trap.isFinishedAt(trap.totalTime()));
+        assertTrue(trap.isFinishedAt(trap.totalTime() + 1.0));
     }
 
     //endregion
