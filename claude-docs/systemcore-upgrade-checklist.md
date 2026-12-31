@@ -43,6 +43,12 @@ and fix this file where they differ. Vendor libraries (CTRE, REV, PathPlanner, L
 - `Dash.putSendable` is used by sim classes to publish `Mechanism2d` widgets. It is an escape hatch that
   needs a real 2027 replacement (or `Mechanism2d` publishing through the new telemetry API) before the upgrade.
 
+## Unverified notes from the 2026-12-31 agent review (confirm against 2027 docs)
+
+- `new SparkMax(canId, MotorType.kBrushless)` may take a CAN bus argument, which would change hardware constructors and the `RobotContainer`/testbot call sites.
+- `Mechanism2d`, `MechanismRoot2d` and `MechanismLigament2d` (under `edu.wpi.first.wpilibj.smartdashboard`) may move or be renamed; they are used by sim hardware classes.
+- `Util.applyClamp`/`MathUtil.clamp` call sites may change with a `Math.clamp` move.
+
 ## Order of operations at upgrade time
 
 1. Branch `upgrade/2027`. Install WPILib 2027, run the VS Code **Import a WPILib 2026 Gradle project** on the folder.

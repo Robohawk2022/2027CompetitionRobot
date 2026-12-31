@@ -11,13 +11,15 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 
 ### Pull requests and branches
 - [x] **PR #14** merged 2026-12-31: controls/power, Java systems, AI/perception review agents.
-  - [ ] Acceptance test: run all three agents on `dryrun/practice-arm`. Controls should reproduce the four blockers from the
-        dry run; the others should find different things. If findings overlap heavily, fold back into `frc-reviewer`.
+  - [x] Acceptance test run 2026-12-31 on `dryrun/practice-arm`: controls reproduced all four earlier blockers plus four new ones; Java found
+        different issues (no tests, placeholder ID wired, never-ending `moveToCommand`, untestable `Timer`); AI correctly reported nothing in its lane.
+        Caveat: reviewers read templates that already contain the new rules, so this proves enforcement, not unprompted discovery. See
+        `claude-docs/2026-12-31-agent-acceptance-test-and-clamp-fix.md`.
 - [x] **PR #15** merged 2026-12-31: protected-path hook + extra pattern checks.
   - [ ] Now that it is merged, in a fresh session confirm an edit to `TunerConstants.java` is blocked (hook not yet seen firing live).
 - [x] **PR #16** merged 2026-12-31: `/new-subsystem` fixes, `frc-patterns` alignment, REV SPARK template, dry-run log + index lines.
 - [x] Dry-run log and index line are on `main` (#16).
-- [ ] Delete `dryrun/practice-arm` (local and remote) **(you)**, after running the three new agents on it (acceptance test above). The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
+- [x] `dryrun/practice-arm` deleted (local and remote) 2026-12-31 after the acceptance test. The branch is never merged (placeholder CAN ID, reviewer said BLOCK).
 - [x] **PR #17** merged 2026-12-31: `verboseLogging` off in six swerve/vision files.
   - [ ] Sim-check the dashboard keys the drive team uses (PR test plan item, not yet done).
 - [x] Tracker merged (#19) with its `CLAUDE.md` index line.
@@ -74,6 +76,19 @@ Legend: `[ ]` open · `[x]` done · **(you)** needs the user's hands or approval
 - [ ] Re-check every vendor library (alpha in December) before adopting.
 - [ ] `/match-debug` uses the roboRIO 6.8 V brownout figure: replace with the SystemCore value; review `PowerLog` too.
 - [ ] Decide the DigitBoard replacement (see Decisions).
+
+---
+
+## 4a. Found by the agent acceptance test (2026-12-31)
+
+- [x] `Util.clampVolts` passed NaN through (`MathUtil.clamp`); now returns 0 for NaN. Tests added. (PR with this tracker update.)
+- [x] `Trapezoid.isFinishedAt` was inverted and its test pinned the bug; fixed with tests.
+- [ ] Fold two new lessons into `/new-subsystem` and the `frc-patterns` templates: (1) homing/stall timing must be testable without the
+      wall clock (tick count or injected time supplier, not `Timer`); (2) any command that waits on `atGoal()` must also end when the
+      mechanism is unhomed or faulted.
+- [ ] Other NaN paths: `Util` clamps other than volts, preference reads feeding motors. Audit when the first mechanism lands.
+- [ ] Reviewer claims about 2027 APIs (SparkMax constructor takes a CAN bus; some `wpilibj` imports move) are **unverified**; confirm against
+      the 2027 docs during the rehearsal upgrade.
 
 ---
 

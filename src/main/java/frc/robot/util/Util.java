@@ -65,9 +65,13 @@ public class Util {
 
     /**
      * @param volts a voltage value
-     * @return the supplied value, clamped to +/- 12 volts
+     * @return the supplied value, clamped to +/- 12 volts; NaN becomes 0 so a bad
+     * sensor reading or preference can never reach a motor as NaN
      */
     public static double clampVolts(double volts) {
+        if (Double.isNaN(volts)) {
+            return 0.0;
+        }
         return MathUtil.clamp(volts, -MAX_VOLTS, MAX_VOLTS);
     }
 
